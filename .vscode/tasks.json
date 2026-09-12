@@ -1,0 +1,30 @@
+{
+    "options": {
+        "cwd": "${workspaceFolder}/build"
+    },
+    "tasks": [
+        {
+            "type": "shell",      // 相当于对整个文件进行编译的步骤     此处代表cmake ..
+            "label": "cmake",
+            "command": "cmake",
+            "args": [
+                ".."
+            ]
+        },
+        {
+            "label": "make",     // 此处代表make
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "command": "make",
+            "args": []
+        },
+        {
+            "label": "Build",   		// label表示编译的文件存放的位置，要求与launch.json中的preLaunchTask相同
+            "dependsOrder": "sequence",   
+            "dependsOn":["cmake","make"]   // 此处表示联合两条指令
+        }
+    ],
+    "version": "2.0.0"
+}

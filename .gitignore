@@ -1,0 +1,52 @@
+# ============ 编译产物 / 构建目录 ============
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# 编译出来的可执行文件和动态库
+bin/
+lib/
+*.o
+*.so
+*.a
+*.out
+
+# Thirdparty GeographicLib 的构建目录（源码 Thirdparty/GeographicLib/{include,src} 保留）
+Thirdparty/GeographicLib/build/
+
+# ============ 数据 / 结果文件（大文件，不上传） ============
+# ROS bag 原始数据
+*.bag
+
+# 里程计输出轨迹
+result/
+
+# ============ V1-MT 数据与构建产物（源码保留） ============
+# 输入视频数据 & 脉冲响应结果（动辄几十到几百 MB）
+v1mt/v1mt_wyq/input/
+v1mt/v1mt_wyq/results/
+v1mt/v1mt_wyq/*.dat
+
+# V1-MT 编译出来的二进制
+v1mt/v1mt_wyq/v1toCDS1
+v1mt/v1mt_wyq/motion_energy
+
+# V1-MT 的 CMake 构建产物
+v1mt/v1mt_wyq/build/
+v1mt/v1mt_wyq/CMakeFiles/
+v1mt/v1mt_wyq/CMakeCache.txt
+v1mt/v1mt_wyq/Makefile
+v1mt/v1mt_wyq/cmake_install.cmake
+
+# 视频素材（几十 MB）
+v1mt/v1mt_wyq/scripts/*.avi
+
+# ============ 工具 / 本地缓存 ============
+.workbuddy/
+
+# ============ 编辑器临时文件 ============
+*.swp
+*.swo
+*~

@@ -1,0 +1,69 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "main",    // 使用哪一种调试器，gdb为gcc自带的
+            "type": "cppdbg",          // 程序类型cpp
+            "request": "launch",
+            "preLaunchTask": "Build",  // 保证该名字与task.json中的最后生成的文件相同  即：编译文件存放的位置
+            "program": "${workspaceFolder}/bin/RunCQUData",  // 生成的可执行文件的路径，                  命令形式 "program": "${workspaceFolder}/your_executable",
+            
+            "args": [ "/home/pj/pj/visual-wheel-imu-PJ/config/CQU.yaml", "/mnt/hgfs/trans/1031_data"],   //终端输入参数，不包括可执行文件  形式 "args": ["arg1", "arg2"]
+            
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}", //当前文件s路径
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",  // gdb的路径，默认
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "Set Disassembly Flavor to Intel",
+                    "text": "-gdb-set disassembly-flavor intel",
+                    "ignoreFailures": true
+                }
+            ]
+        }, {
+            "name": "KAIST",    // 使用哪一种调试器，gdb为gcc自带的
+            "type": "cppdbg",          // 程序类型cpp
+            "request": "launch",
+            "preLaunchTask": "Build",  // 保证该名字与task.json中的最后生成的文件相同  即：编译文件存放的位置
+            "program": "${workspaceFolder}/bin/RunKAISATData",  // 生成的可执行文件的路径，                  命令形式 "program": "${workspaceFolder}/your_executable",
+            
+            "args": [ "/home/pj/pj/visual-wheel-imu-PJ/config/KAIST.yaml", "/mnt/hgfs/KAIST/urban26/urban26-dongtan"],   //终端输入参数，不包括可执行文件  形式 "args": ["arg1", "arg2"]
+            
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}", //当前文件s路径
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",  // gdb的路径，默认
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "Set Disassembly Flavor to Intel",
+                    "text": "-gdb-set disassembly-flavor intel",
+                    "ignoreFailures": true
+                }
+            ]
+        }
+    ] , "compounds": [
+        {
+          "name": "main/KAIST",
+          "configurations": ["main", "KAIST"],
+          "stopAll": true
+        }
+    ]
+}  

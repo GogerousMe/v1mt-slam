@@ -1,0 +1,99 @@
+%YAML:1.0
+
+# Camera intrinsic
+Camera.fx: 5.845268830002e+02  
+Camera.fy: 5.859305990001e+02
+camera.s:  0
+Camera.cx: 3.355290690004e+02
+Camera.cy: 2.354367970002e+02
+
+Camera.k1: 8.664400000002e-02
+Camera.k2: -0.168566
+Camera.p1: -0.001076
+Camera.p2: 0.003267
+Camera.k3: 0.
+
+Camera.width: 640
+Camera.height: 480
+
+# Wheel intrinsic
+Wheel.kl: 5.0893800988154650463094822809128e-6
+Wheel.kr: 5.0893800988154650463094822809128e-6
+Wheel.b: 0.6
+Wheel.noise_factor: 0.4
+
+# Imu-注意，这里轮速噪声是和相机融合的噪声，轮速和imu噪声是在代码里面直接提供的，这里没有使用
+Imu.noise_factor: 0.5
+
+# Extrinsic--R_OC
+Extrinsic.O_R_C: !!opencv-matrix
+   rows: 3
+   cols: 3
+   dt: d
+   data: [ -0.00680499, -0.0153215, 0.99985, 
+           -0.999977, 0.000334627, -0.00680066,
+           -0.000230383, -0.999883, -0.0153234 ]
+
+Extrinsic.O_p_C: !!opencv-matrix
+   rows: 3
+   cols: 1
+   dt: d
+   data: [ 0.42, 0.0, 0.45 ]
+
+Extrinsic.C_p_Gps: !!opencv-matrix
+   rows: 3
+   cols: 1
+   dt: d
+   data: [ 0.247401, -0.20, -1.96 ]
+
+# Visualization
+viz_config.cam_size: 1.5
+viz_config.cam_line_width: 3.
+viz_config.point_size: 2.
+viz_config.wheel_frame_size: 2.
+viz_config.view_point_x: 0.
+viz_config.view_point_y: 0.
+viz_config.view_point_z: 200.
+viz_config.view_point_f: 500.
+
+viz_config.img_height: 140
+viz_config.img_width: 320
+
+viz_config.max_traj_length: 100000
+viz_config.max_num_features: 1000
+
+viz_config.max_gps_length: 10000
+viz_config.gps_point_size: 5.
+viz_config.show_raw_odom: 0
+viz_config.show_gps_points: 1
+
+# Triangulator
+tri_config.max_proj_res: 5.
+tri_config.min_dist: 0.1      # 最小距离0.1
+tri_config.max_dist: 50.      # 三角化最大距离50
+
+# FeatureTracker
+tracker_config.max_num_corners: 200
+tracker_config.quality_level: 0.01
+tracker_config.min_dist: 40
+
+# Updater
+visual_updater.visual_noise: 45        # 45
+visual_updater.min_window_length: 0.1     # 1
+visual_updater.min_cam_dist_to_triangulate: 0.3
+visual_updater.min_res_size: 4
+
+plane_updater.plane_rot_noise: 1e-6
+plane_updater.plane_trans_noise: 0.01
+
+# System config.
+sys_config.sliding_window_size: 10
+sys_config.compute_raw_odom: 1
+sys_config.enable_plane_update: 1
+sys_config.enable_gps_visual: 1
+
+# datasynchronize
+data_syn.max_wheel_buffer_length: 200
+data_syn.max_imu_buffer_length : 200
+data_syn.max_image_buffer_length : 10
+data_syn.kMinWheelTimeInterval : 0.0001
