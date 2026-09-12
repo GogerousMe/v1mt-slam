@@ -1,6 +1,7 @@
 #include <FilterFusionSystem.h>
 
 #include <assert.h>
+#include <cmath>
 #include <glog/logging.h>
 
 namespace WPJ {
@@ -168,11 +169,12 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
     //     viz_->DrawImage(img_ptr->image, tracked_features, new_features);
     // }
     
+    const double yaw = std::atan2(state_.wheel_pose.R_G_O(1, 0), state_.wheel_pose.R_G_O(0, 0));
     data_save_file << std::to_string(state_.timestamp) << " "
     << state_.wheel_pose.P_G_O[0] << " "
     << state_.wheel_pose.P_G_O[1] << " "
     << state_.wheel_pose.P_G_O[2] << " "
-    << state_.wheel_pose.x_n << "\n";  // 第5列 = yaw(rad)，供航向误差评估
+    << yaw << "\n";  // 第5列 = yaw(rad)，从 R_G_O 提取（x_n 在视觉更新后不会同步）
 
     if (config_.compute_raw_odom_) {
         viz_->DrawWheelOdom(state_.wheel_pose.R_G_O, state_.wheel_pose.P_G_O);

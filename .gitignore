@@ -23,6 +23,16 @@ Thirdparty/GeographicLib/build/
 # 里程计输出轨迹
 result/
 
+# 本地轨迹评测产物与 KAIST 真值（实验元数据、指标和日志仍提交）
+/aligned_est.txt
+/aligned_gt.txt
+/global_pose.csv
+/trajectory_comparison.svg
+experiments/**/raw/
+experiments/**/align/
+experiments/**/aligned/
+experiments/**/plots/
+
 # ============ V1-MT 数据与构建产物（源码保留） ============
 # 输入视频数据 & 脉冲响应结果（动辄几十到几百 MB）
 v1mt/v1mt_wyq/input/

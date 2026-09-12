@@ -1,0 +1,25 @@
+Server working directory:
+~/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ
+
+Command:
+python3 scripts/evaluate_trajectory.py result/trajectory.txt "/media/superuser/LXM1/SLAM数据/KAIST/urban31/urban31-gangnam/global_pose.csv"
+
+Output:
+估计轨迹 9471 点 | 真值 96994 点
+时间交叠后: 估计 9452 点, 真值 95862 点
+
+===== ATE（绝对轨迹误差，位置） =====
+  RMSE : 109.336 m
+  均值 : 95.650 m
+  最大 : 245.996 m
+
+===== 航向误差 =====
+  RMSE : 42.132 deg
+  均值 : -27.558 deg
+  最大 : 131.605 deg
+
+===== RPE（相对位姿误差，平移） =====
+  RMSE : 0.110 m
+  均值 : 0.087 m
+
+已保存 aligned_est.txt / aligned_gt.txt（时间戳, x, y）

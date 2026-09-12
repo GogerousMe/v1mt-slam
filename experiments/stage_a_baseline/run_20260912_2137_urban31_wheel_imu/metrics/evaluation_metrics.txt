@@ -1,0 +1,28 @@
+Dataset: KAIST urban31 / urban31-gangnam
+Method: wheel + IMU baseline (no V1-MT; visual update disabled according to local source)
+
+Input counts
+  Estimated trajectory: 9471 points
+  Ground truth: 96994 points
+  Time-overlap estimated: 9452 points
+  Time-overlap ground truth: 95862 points
+
+ATE-2D position
+  RMSE: 109.336 m
+  Mean: 95.650 m
+  Max: 245.996 m
+
+Yaw error
+  RMSE: 42.132 deg
+  Signed mean: -27.558 deg
+  Max absolute: 131.605 deg
+
+Legacy adjacent-sample translation error (printed as RPE by the current script)
+  RMSE: 0.110 m
+  Mean: 0.087 m
+
+Interpretation notes
+  - ATE evaluates aligned global XY position error.
+  - The signed yaw mean may hide positive/negative cancellation; RMSE is the main yaw summary.
+  - The current translation metric compares adjacent position increments. It is not standard SE(2)/SE(3) RPE and must be recomputed by the upgraded evaluator for final A/B/C comparisons.
+  - Large ATE and yaw error alongside small adjacent-step error are consistent with accumulated drift.

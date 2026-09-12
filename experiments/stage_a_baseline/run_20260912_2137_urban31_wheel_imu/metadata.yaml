@@ -1,0 +1,89 @@
+experiment_id: run_20260912_2137_urban31_wheel_imu
+stage: A
+created_from_local_artifacts: true
+status: baseline_archived_missing_server_environment_snapshot
+
+dataset:
+  name: KAIST Complex Urban
+  sequence: urban31
+  sequence_directory_on_server: /media/superuser/LXM1/SLAM数据/KAIST/urban31/urban31-gangnam
+  ground_truth_filename: global_pose.csv
+  frame_range: full_available_time_overlap
+
+method:
+  label: wheel_imu_baseline
+  comparison_group: A
+  wheel: true
+  imu: true
+  visual_update: false
+  ransac: false
+  v1mt_mask: false
+  classification_basis: local_src_FilterFusionSystem_cpp_visual_block_is_commented
+  caveat: confirm_that_server_source_matches_local_source
+
+evaluation:
+  script: scripts/evaluate_trajectory.py
+  command: 'python3 scripts/evaluate_trajectory.py result/trajectory.txt "/media/superuser/LXM1/SLAM数据/KAIST/urban31/urban31-gangnam/global_pose.csv"'
+  estimated_points: 9471
+  ground_truth_points: 96994
+  overlap_estimated_points: 9452
+  overlap_ground_truth_points: 95862
+  ate_2d:
+    rmse_m: 109.336
+    mean_m: 95.650
+    max_m: 245.996
+  yaw_error:
+    rmse_deg: 42.132
+    signed_mean_deg: -27.558
+    max_abs_deg: 131.605
+  legacy_adjacent_translation_error:
+    rmse_m: 0.110
+    mean_m: 0.087
+    warning: this_is_not_standard_relative_pose_error_and_will_be_recomputed
+
+artifacts:
+  raw_ground_truth:
+    path: raw/global_pose.csv
+    format: timestamp_ns_and_3x4_global_pose_matrix
+    rows: 96994
+    size_bytes: 17717464
+    sha256: 154FA44BDE4F6C7F546028811F6797E28052CE158889D6566E905B971B13EA26
+  raw_estimated_trajectory:
+    path: raw/trajectory.txt
+    columns: [timestamp_seconds, x_m, y_m, z_m, yaw_rad]
+    rows: 9471
+    sha256: 40F600A9478925994C631941693F2989B2F5EA2A48A380C99E2D72CB8BF26CE6
+  aligned_est:
+    path: aligned/aligned_est.txt
+    columns: [timestamp_seconds, x_m, y_m]
+    rows: 9452
+    sha256: D5CA17D1D9C767DB268ED1C65933C6BFBDED9FE57E7C133C796C024454B312A1
+  aligned_gt:
+    path: aligned/aligned_gt.txt
+    columns: [timestamp_seconds, x_m, y_m]
+    rows: 9452
+    sha256: 310DF73769FD7091A39A0CAEA5FB0FA292E423FBA6916186D87F7A2A942B3F35
+  trajectory_plot:
+    path: plots/trajectory_comparison.svg
+    sha256: 97F3783DBED3D7BAFA07030147EAFD5AEF7E1DAE8D6BE0AB1CF46F874014AFED
+  metrics:
+    path: metrics/evaluation_metrics.txt
+  evaluation_log:
+    path: logs/evaluation_output.txt
+
+time_range:
+  aligned_start_seconds: 1544678983.261765
+  aligned_end_seconds: 1544679984.576083
+  aligned_duration_seconds: 1001.314318
+
+missing_required_artifacts:
+  - exact_server_config_snapshot
+  - server_git_commit_and_diff
+  - dependency_versions
+
+notes:
+  - The original estimated trajectory is archived and includes yaw.
+  - The aligned files contain only timestamp, x and y; their role is position evaluation and plotting.
+  - Yaw metrics come from the original evaluator run, not from the aligned XY files.
+  - The evaluator currently reports adjacent-sample translation difference as RPE; keep it only as a legacy baseline value.
+  - ATE is large while adjacent-step error is small, indicating substantial accumulated/global drift rather than proving good global localization.
