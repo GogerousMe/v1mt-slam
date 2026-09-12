@@ -43,7 +43,7 @@ def load_gt(path):
             if len(p) < 13:
                 continue
             try:
-                ts.append(float(p[0]))
+                ts.append(float(p[0]) / 1e9)  # 纳秒 -> 秒，与 EKF 输出对齐
                 pos.append([float(p[4]), float(p[8])])
                 R00, R10 = float(p[1]), float(p[6])
                 yaw.append(np.arctan2(R10, R00))
@@ -104,6 +104,11 @@ def main():
     est_ts, est_pos, est_yaw = est_ts[est_mask], est_pos[est_mask], est_yaw[est_mask]
     gt_ts, gt_pos, gt_yaw = gt_ts[gt_mask], gt_pos[gt_mask], gt_yaw[gt_mask]
     print(f"时间交叠后: 估计 {len(est_ts)} 点, 真值 {len(gt_ts)} 点")
+    if len(est_ts) == 0 or len(gt_ts) == 0:
+        print("\n[错误] 时间戳无交叠！估计轨迹与真值的时间范围不重合。")
+        print("  估计轨迹时间戳是「秒」，global_pose 是「纳秒」，脚本已自动 ÷1e9。")
+        print("  若仍无交叠，请确认跑的数据集与真值属于同一序列（如 urban31 配 urban31 真值）。")
+        sys.exit(1)
 
     # 真值按估计时间戳对齐
     gt_pos_aligned = align_timestamps(gt_ts, gt_pos, est_ts)
