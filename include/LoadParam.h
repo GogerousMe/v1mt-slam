@@ -57,6 +57,7 @@ struct ExtrinsicParam {
 struct SysConfig {
     int sliding_window_size;
     bool compute_raw_odom;
+    bool enable_visual_update;
     bool enable_plane_update;
     bool enable_gps_visual;
 };

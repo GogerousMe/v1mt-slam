@@ -89,6 +89,9 @@ plane_updater.plane_trans_noise: 0.01
 # System config.
 sys_config.sliding_window_size: 10
 sys_config.compute_raw_odom: 1
+# A组（轮速+IMU）设为0；B组（轮速+IMU+相机）设为1。
+sys_config.enable_visual_update: 1
+# 车辆前端需要该约束稳定视觉EKF中的roll、pitch和z自由度。
 sys_config.enable_plane_update: 1
 sys_config.enable_gps_visual: 1
 

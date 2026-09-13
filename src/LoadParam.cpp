@@ -95,6 +95,11 @@ void LoadParam(const std::string& param_file, Parameter* params) {
     // System config.
     params->sys_config.sliding_window_size = cv_params["sys_config.sliding_window_size"];
     cv_params["sys_config.compute_raw_odom"] >> params->sys_config.compute_raw_odom;
+    const cv::FileNode enable_visual_node = cv_params["sys_config.enable_visual_update"];
+    params->sys_config.enable_visual_update = false;
+    if (!enable_visual_node.empty()) {
+        enable_visual_node >> params->sys_config.enable_visual_update;
+    }
     cv_params["sys_config.enable_plane_update"] >> params->sys_config.enable_plane_update;
     cv_params["sys_config.enable_gps_visual"] >> params->sys_config.enable_gps_visual;
     

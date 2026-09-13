@@ -43,7 +43,7 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    FLAGS_minloglevel = 3;
+    FLAGS_minloglevel = 1;
     const std::string param_file = argv[1];
     const std::string data_folder = argv[2];
 
@@ -80,8 +80,9 @@ int main(int argc, char** argv) {
     std::vector<std::string> line_data_vec;
     line_data_vec.reserve(3);
     std::string line_str, value_str;
-    int i = 0;  // 测试运行消息
-
+    size_t stereo_event_count = 0;
+    size_t loaded_image_count = 0;
+    size_t missing_image_count = 0;
     // 根据总时间戳对应的数据类型进行选择，然后分别提取喂给融合系统
     while (std::getline(file_data_stamp, line_str)) {
         line_data_vec.clear();
@@ -95,7 +96,6 @@ int main(int argc, char** argv) {
         
         try {
             const double timestamp = std::stod(time_str) * kToSecond;
-            // std::cout << "转换成功: " << i++ << std::endl;
         } catch (const std::invalid_argument& e) {
             // std::cerr << "无效的输入: 不能转换为double, 跳过" << std::endl;
             continue;  // 跳出当前循环迭代
@@ -108,14 +108,16 @@ int main(int argc, char** argv) {
         const std::string& sensor_type = line_data_vec[1];
 
         if (sensor_type == "stereo") {
+            ++stereo_event_count;
             const std::string img_file = data_folder + "/image/stereo_left/" + time_str + ".png";
             const cv::Mat raw_image = cv::imread(img_file, CV_LOAD_IMAGE_ANYDEPTH);
             if (raw_image.empty()) {
+                ++missing_image_count;
                 LOG(ERROR) << "[main]: Failed to open image at time: " << time_str;
                 continue;
                 // return EXIT_FAILURE;
             }
-            std::cout << "stereo: " << i++ << std::endl;
+            ++loaded_image_count;
             // Convert raw image to color image.
             cv::Mat color_img;
             cv::cvtColor(raw_image, color_img, cv::COLOR_BayerRG2RGB);
@@ -134,7 +136,6 @@ int main(int argc, char** argv) {
                 return EXIT_FAILURE;
                 // continue;
             }
-            std::cout << "imu: " << i++ << std::endl;
             const std::string& imu_str = time_imu_map.at(time_str);
             std::stringstream imu_ss(imu_str);      // "1717504491395809024,568125,565414,0.0,0.0"
             line_data_vec.clear();
@@ -155,7 +156,6 @@ int main(int argc, char** argv) {
                 // return EXIT_FAILURE;
                 continue;
             }
-            std::cout << "encoder: " << i++ << std::endl;
             const std::string& encoder_str = time_encoder_map.at(time_str);
             std::stringstream enc_ss(encoder_str);      // "1717504491395809024,568125,565414,0.0,0.0"
             line_data_vec.clear();
@@ -173,7 +173,6 @@ int main(int argc, char** argv) {
                 LOG(ERROR) << "[main]: Failed to find gps data at time: " << time_str;
                 return EXIT_FAILURE;
             }
-            std::cout << "gps: " << i++ << std::endl;
             const std::string& gps_str = time_gps_map.at(time_str);
             std::stringstream gps_ss(gps_str);
             line_data_vec.clear();
@@ -189,9 +188,11 @@ int main(int argc, char** argv) {
     }
 
     std::cout << "this work is finshed" << std::endl;
-
-    // 清除输入缓冲区的函数
-    std::cin.ignore();
-    return 0;
-    // return EXIT_SUCCESS;
+    std::cout << "[RunSummary] stereo_events=" << stereo_event_count
+              << " loaded_images=" << loaded_image_count
+              << " missing_images=" << missing_image_count << std::endl;
+    // Batch dataset processing must exit normally so trajectory.txt is fully
+    // flushed and closed. Waiting for console input caused headless runs to be
+    // terminated with Ctrl+C, which could leave the final record truncated.
+    return EXIT_SUCCESS;
 }

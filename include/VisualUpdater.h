@@ -36,7 +36,7 @@ public:
                   const std::shared_ptr<WPJ::FeatureTracker> feature_tracker,
                   const std::shared_ptr<WPJ::Triangulator> triangulator);
 
-    void UpdateState(const cv::Mat& image, const bool marg_oldest, 
+    bool UpdateState(const cv::Mat& image, const bool marg_oldest,
                      const std::vector<Eigen::Vector2d>& tracked_pts, 
                      const std::vector<long int>& tracked_pt_ids,
                      const std::vector<long int>& lost_pt_ids,

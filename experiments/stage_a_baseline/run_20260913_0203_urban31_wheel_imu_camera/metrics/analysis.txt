@@ -1,0 +1,20 @@
+B0 full interval
+  ATE-2D RMSE / mean / max: 239.162 / 182.756 / 843.597 m
+  Yaw RMSE / signed mean / max abs: 47.732 / -28.365 / 127.091 deg
+  Legacy adjacent translation RMSE / mean: 0.622 / 0.306 m
+
+Fair A/B comparison on identical 1001.395 s interval (9452 samples each)
+  A ATE-2D RMSE: 109.336 m
+  B ATE-2D RMSE: 223.211 m
+  A yaw RMSE: 42.132 deg
+  B yaw RMSE: 46.452 deg
+
+B trajectory stability
+  final xyz: 7840.03, 1605.18, 2636.33 m
+  z range: -268.45 to 2639.83 m
+  3D step median / p95 / p99 / max: 1.266 / 2.383 / 3.818 / 18.780 m
+  final 10% ATE mean / RMSE / max: 602.556 / 619.053 / 843.597 m
+
+Conclusion
+  The visual pipeline is active but the unconstrained roll/pitch/z states become unstable.
+  This run fails the B baseline acceptance criteria and is retained as a diagnostic result.

@@ -1,0 +1,81 @@
+experiment_id: run_20260913_0927_urban31_wheel_imu_camera_plane
+stage: baseline_B
+status: accepted_with_outlier_jump_caveat
+
+dataset:
+  name: KAIST Complex Urban
+  sequence: urban31
+  stereo_events: 10151
+  loaded_images: 9580
+  missing_images: 571
+  ground_truth_reference: ../run_20260912_2137_urban31_wheel_imu/raw/global_pose.csv
+  ground_truth_sha256: 154FA44BDE4F6C7F546028811F6797E28052CE158889D6566E905B971B13EA26
+
+method:
+  wheel: true
+  imu: true
+  klt_visual_ekf: true
+  fundamental_matrix_ransac: true
+  ransac_threshold_px: 0.5
+  plane_constraint: true
+  v1mt_mask: false
+
+artifacts:
+  raw_trajectory:
+    path: raw/trajectory.txt
+    rows: 9578
+    sha256: 74715DA075228795AC8FEC39D6A50B5D33BD7403D94BD05164C7BCA1C23AAA3D
+  aligned_est:
+    path: aligned/aligned_est.txt
+    rows: 9559
+    sha256: 44EF9EB210E53730850C0A013F5A559B8345510491BB726D0DFB666D09042632
+  aligned_gt:
+    path: aligned/aligned_gt.txt
+    rows: 9559
+    sha256: 7ECFA60420CD629F74EE9B50286C1EC7E48C6621CD80F0290FA3CE029019E9AA
+  runtime_log:
+    path: logs/urban31_group_plane_b.log
+    sha256: 8FFC9B2E93D7FF69E3357DD351FACF9EBB94E14B63D4FB6DA9F9FC66F6DA16B1
+  evaluation_output:
+    path: metrics/evaluation_output.txt
+    sha256: CE5F6F884664267B0AEC2B39CD2325616C67B6C26B271E6020D71E5DA38A01A8
+  config:
+    path: config/KAIST.yaml
+    sha256: 25A6C3A1A836072E66CF282F493ADBFF84EA49A7B2E452289BA09A284E5C6376
+
+evaluation_full_interval:
+  ate_2d_rmse_m: 109.141
+  ate_2d_mean_m: 101.670
+  ate_2d_max_m: 235.713
+  yaw_rmse_deg: 43.829
+  yaw_signed_mean_deg: -25.869
+  yaw_max_abs_deg: 130.218
+  legacy_adjacent_translation_rmse_m: 0.568
+  legacy_adjacent_translation_mean_m: 0.290
+
+evaluation_common_with_A:
+  duration_s: 1001.395
+  samples_each: 9452
+  A_ate_2d_rmse_m: 109.336
+  B_ate_2d_rmse_m: 108.983
+  A_yaw_rmse_deg: 42.132
+  B_yaw_rmse_deg: 42.495
+
+stability:
+  final_z_m: 0.00598144
+  z_range_m: [-0.249398, 0.471463]
+  max_3d_step_m: 17.140
+  median_3d_step_m: 1.259
+  p95_3d_step_m: 2.302
+  p99_3d_step_m: 3.773
+
+runtime_statistics:
+  visual_frames: 9578
+  visual_ekf_updates: 7200
+  ceres_residual_evaluation_failures: 0
+  rejected_large_projection_error: 9695
+  rejected_out_of_image_projection: 2378
+  nan_or_inf_logged: 0
+  crashes_or_assertions: 0
+
+next_stage: M0_motion_residual_feasibility_gate

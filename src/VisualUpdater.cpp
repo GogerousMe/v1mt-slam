@@ -23,7 +23,7 @@ VisualUpdater::VisualUpdater(const Config& config,
                              const std::shared_ptr<WPJ::Triangulator> triangulator)
     : config_(config), camera_(camera), feature_tracker_(feature_tracker), triangulator_(triangulator) { }
 
-void VisualUpdater::UpdateState(const cv::Mat& image, const bool marg_oldest, 
+bool VisualUpdater::UpdateState(const cv::Mat& image, const bool marg_oldest,
                                 const std::vector<Eigen::Vector2d>& tracked_pts, 
                                 const std::vector<long int>& tracked_pt_ids,
                                 const std::vector<long int>& lost_pt_ids,
@@ -115,21 +115,23 @@ void VisualUpdater::UpdateState(const cv::Mat& image, const bool marg_oldest,
     ComputeVisualResidualJacobian(features_full_obs, state_size, &r, &H);
 
     const double window_length = (state->camera_frames.front()->P_G_C  - state->camera_frames.back()->P_G_C).norm();
+    bool update_applied = false;
     if (H.rows() > config_.min_res_size && window_length > config_.min_window_length) { 
         // Compress measurement.
         Eigen::MatrixXd H_cmp;
         Eigen::VectorXd r_cmp;
         CompressMeasurement(H, r, &H_cmp, &r_cmp);
-        std::cout << "滤波融合" << std::endl;
         /// EKF update.
         Eigen::MatrixXd V(H_cmp.rows(), H_cmp.rows());
         V.setIdentity();
         V = V.eval() * config_.visual_noise;    // 视觉观测噪声
         EKFUpdate(H_cmp, r_cmp, V, state);
+        update_applied = true;
     }
 
     // Remove use/lost features.
     RemoveUsedFeatures(lost_ft_ids_set, state);
+    return update_applied;
 }
 
 // 移除哪些使用过/跟踪失败的特征点

@@ -16,8 +16,10 @@ class Camera {
 public:
     Camera(const int width, const int height) : width_(width), height_(height) { }
     
-    virtual bool CameraToImage(const Eigen::Vector3d& C_p, Eigen::Vector2d* I_p, 
-                               Eigen::Matrix<double, 2, 3>* J_Ip_wrt_Cp = nullptr) const = 0;
+    virtual bool CameraToImage(
+        const Eigen::Vector3d& C_p, Eigen::Vector2d* I_p,
+        Eigen::Matrix<double, 2, 3>* J_Ip_wrt_Cp = nullptr,
+        bool check_in_image = true) const = 0;
 
     virtual bool NSPToImage(const Eigen::Vector2d& NSP_p, Eigen::Vector2d* I_p, 
                             Eigen::Matrix2d* J_Ip_wrt_NSP = nullptr) const = 0;
@@ -54,8 +56,10 @@ public:
                         const double p1 = 0., const double p2 = 0.,
                         const double k3 = 0.);
     
-    virtual bool CameraToImage(const Eigen::Vector3d& C_p, Eigen::Vector2d* I_p, 
-                       Eigen::Matrix<double, 2, 3>* J_Ip_wrt_Cp = nullptr) const;
+    virtual bool CameraToImage(
+        const Eigen::Vector3d& C_p, Eigen::Vector2d* I_p,
+        Eigen::Matrix<double, 2, 3>* J_Ip_wrt_Cp = nullptr,
+        bool check_in_image = true) const;
     
     virtual bool NSPToImage(const Eigen::Vector2d& NSP_p, Eigen::Vector2d* I_p, 
                             Eigen::Matrix2d* J_Ip_wrt_NSP = nullptr) const;

@@ -33,11 +33,13 @@ public:
         int sliding_window_size_ = 10;  // 滑动窗口大小，默认为 10
         bool compute_raw_odom_ =  true;  // 是否计算原始里程计数据，默认为 true
 
+        bool enable_visual_update = false;  // 是否启用相机特征约束和视觉EKF更新
         bool enable_plane_update = true;  // 是否启用平面更新，默认为 true
         bool enable_gps_visual = true;  // 是否可视化GPS，默认为 true
     };
 
     FilterFusionSystem(const std::string& param_file);  // 构造函数，用于初始化滤波融合系统
+    ~FilterFusionSystem();
 
     // 分别处理 wheel、imu、image、gps
     bool FeedWheelData(const double timestamp, const double left, const double right);
@@ -76,6 +78,8 @@ private:
 
     StateVectorVW state_;  // 系统状态
     static long int kFrameId;  // 帧 ID
+    size_t visual_frame_count_ = 0;
+    size_t visual_update_count_ = 0;
 
     // Raw wheel Odometry, just for comparison.
     Eigen::Matrix3d odom_G_R_O_;  // 原始里程计的 G_R_O 变换矩阵

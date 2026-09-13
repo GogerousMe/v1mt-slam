@@ -32,6 +32,7 @@ experiments/**/raw/
 experiments/**/align/
 experiments/**/aligned/
 experiments/**/plots/
+experiments/**/logs/*.log
 
 # ============ V1-MT 数据与构建产物（源码保留） ============
 # 输入视频数据 & 脉冲响应结果（动辄几十到几百 MB）

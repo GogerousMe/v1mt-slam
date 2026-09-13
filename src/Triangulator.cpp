@@ -56,6 +56,15 @@ bool Triangulator::Triangulate(const std::vector<Eigen::Matrix3d>& R_G_Cs,
         return false;
     }
 
+    if (!p_G->allFinite()) { return false; }
+    for (size_t i = 0; i < C_R_Gs.size(); ++i) {
+        const Eigen::Vector3d C_p = C_R_Gs[i] * *p_G + C_p_Gs[i];
+        if (!C_p.allFinite() || C_p[2] <= config_.min_dist ||
+            C_p[2] > config_.max_dist) {
+            return false;
+        }
+    }
+
     // 4 Non-linear refinement.
     if (!RefineGlobalPoint(camera_, C_R_Gs, C_p_Gs, im_pts, p_G)) {
         return false;
@@ -151,7 +160,12 @@ public:
     const Eigen::Vector3d C_p = C_R_G_ * p_G + C_p_G_;
     Eigen::Vector2d exp_im_pt;
     Eigen::Matrix<double, 2, 3> J_Ip_wrt_Cp;
-    if (!camera_->CameraToImage(C_p, &exp_im_pt, compute_jacobian ? &J_Ip_wrt_Cp : nullptr)) {
+    // During nonlinear optimization a trial step may temporarily project
+    // outside the image. That is still a valid residual evaluation; strict
+    // image-bound and cheirality checks are applied after refinement.
+    if (!camera_->CameraToImage(C_p, &exp_im_pt,
+                                compute_jacobian ? &J_Ip_wrt_Cp : nullptr,
+                                false)) {
         return false;
     }
 
@@ -203,7 +217,7 @@ bool Triangulator::RefineGlobalPoint(const Camera::CameraPtr camera,
     ceres::Solver::Summary summary;
     ceres::Solve(options, &problem, &summary); 
 
-    if (summary.termination_type == ceres::FAILURE) { return false; } 
+    if (!summary.IsSolutionUsable() || !p_G->allFinite()) { return false; }
 
     return true;        
 }

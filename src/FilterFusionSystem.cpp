@@ -18,8 +18,18 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
 
     config_.compute_raw_odom_ = param_.sys_config.compute_raw_odom;
     config_.sliding_window_size_ = param_.sys_config.sliding_window_size;
+    config_.enable_visual_update = param_.sys_config.enable_visual_update;
     config_.enable_plane_update = param_.sys_config.enable_plane_update;
     config_.enable_gps_visual = param_.sys_config.enable_gps_visual;
+
+    if (config_.sliding_window_size_ <= 0) {
+        LOG(FATAL) << "[FilterFusionSystem]: sliding_window_size must be positive.";
+    }
+    std::cout << "[System] visual_update="
+              << (config_.enable_visual_update ? "ON" : "OFF")
+              << " plane_update="
+              << (config_.enable_plane_update ? "ON" : "OFF")
+              << " sliding_window=" << config_.sliding_window_size_ << std::endl;
 
     // param_.data_syn.kMinWheelTimeInterval;
     // 初始化数据同步器
@@ -70,6 +80,17 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     }  
 }
 
+FilterFusionSystem::~FilterFusionSystem() {
+    if (data_save_file.is_open()) { data_save_file.flush(); }
+    std::cout << "[SystemSummary] visual_frames=" << visual_frame_count_
+              << " visual_ekf_updates=" << visual_update_count_
+              << " initialized=" << (initialized_ ? 1 : 0);
+    if (initialized_) {
+        std::cout << " final_z=" << state_.wheel_pose.P_G_O[2];
+    }
+    std::cout << std::endl;
+}
+
 
 /****************************融合主流程*************************************/
 bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left, const double right) {
@@ -103,7 +124,6 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         Eigen::Vector2d u = ekf_predict->wheelpropagator(begin_wheel->left, begin_wheel->right,
                      end_wheel->left,  end_wheel->right);
         ekf_predict->predict(&state_, u);
-        std::cout << "u[1] = " << u[1] << std::endl;
 
         // predect_delta_theta = u[1]     observe_delta_theta = wz * dt
         double delta_t = end_wheel->timestamp - begin_wheel->timestamp;
@@ -113,7 +133,6 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         double observe_delta_theta = delta_t * ( pre_wz + cur_wz ) * 0.52;
 
         double err = observe_delta_theta - u[1];
-        std::cout << "observe_delta_theta : " << observe_delta_theta << std::endl; 
         // double Q = 0.5;   // CQU
         double Q = 125;      // KAIST    130
         EKFUpdate(err, Q, &state_);
@@ -124,50 +143,62 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         
     }
 
-    // /// 1. Visual update
-    // // Augment state / Clone new camera state.
-    // AugmentState(img_ptr->timestamp, (++kFrameId), &state_);
+    if (config_.enable_visual_update) {
+        // 1. Clone the camera pose after wheel/IMU propagation to this image timestamp.
+        AugmentState(img_ptr->timestamp, (++kFrameId), &state_);
 
-    // // // Track features.
-    // const auto image_type = img_ptr->type;
-    // std::vector<Eigen::Vector2d> tracked_pts; 
-    // std::vector<long int> tracked_pt_ids;
-    // std::vector<long int> lost_pt_ids;
-    // std::set<long int> new_pt_ids;
-    // if (image_type == WPJ::MeasureType::kMonoImage) {
-    //     feature_tracker_->TrackImage(img_ptr->image, &tracked_pts, &tracked_pt_ids, &lost_pt_ids, &new_pt_ids);
-    // }else {
-    //     LOG(ERROR) << "Not surpport image type.";
-    //     exit(EXIT_FAILURE);
-    // }
+        const auto image_type = img_ptr->type;
+        if (image_type != WPJ::MeasureType::kMonoImage) {
+            LOG(ERROR) << "[FeedWheelData]: Unsupported image type for visual update.";
+            return false;
+        }
 
-    // // Do not marginalize the last state if no enough camera state in the buffer.
-    // const bool marg_old_state = state_.camera_frames.size() >= config_.sliding_window_size_;
+        // 2. Track image features. lost_pt_ids are valid visual measurements here;
+        // V1-MT dynamic removals will use a separate ID collection in stage D.
+        std::vector<Eigen::Vector2d> tracked_pts;
+        std::vector<long int> tracked_pt_ids;
+        std::vector<long int> lost_pt_ids;
+        std::set<long int> new_pt_ids;
+        feature_tracker_->TrackImage(img_ptr->image, &tracked_pts, &tracked_pt_ids,
+                                     &lost_pt_ids, &new_pt_ids);
 
-    // // Update state.
-    // std::vector<Eigen::Vector2d> tracked_features;
-    // std::vector<Eigen::Vector2d> new_features;
-    // std::vector<Eigen::Vector3d> map_points;
-    // visual_updater_->UpdateState(img_ptr->image, marg_old_state, 
-    //                              tracked_pts, tracked_pt_ids, lost_pt_ids, new_pt_ids,
-    //                              &state_, &tracked_features, &new_features, &map_points);
+        const bool marg_old_state =
+            state_.camera_frames.size() >= static_cast<size_t>(config_.sliding_window_size_);
 
-    // // Marginalize old state.
-    // if (marg_old_state) { MargOldestState(&state_); }
+        // 3. Triangulate eligible tracks and apply the visual EKF correction.
+        std::vector<Eigen::Vector2d> tracked_features;
+        std::vector<Eigen::Vector2d> new_features;
+        std::vector<Eigen::Vector3d> map_points;
+        const bool update_applied = visual_updater_->UpdateState(
+            img_ptr->image, marg_old_state, tracked_pts, tracked_pt_ids,
+            lost_pt_ids, new_pt_ids, &state_, &tracked_features,
+            &new_features, &map_points);
+        if (update_applied) { ++visual_update_count_; }
 
-    // /// 2. Plane Update.
-    // if (config_.enable_plane_update && plane_updater_ != nullptr) {
-    //     plane_updater_->UpdateState(&state_);
-    // } 
+        // 4. Keep the camera clone window bounded after measurements are consumed.
+        if (marg_old_state) { MargOldestState(&state_); }
 
-    // // /// Visualize.
-    // viz_->DrawWheelPose(state_.wheel_pose.R_G_O, state_.wheel_pose.P_G_O);
-    // viz_->DrawFeatures(map_points);
-    // viz_->DrawCameras(GetCameraPoses());
+        if (config_.enable_plane_update && plane_updater_ != nullptr) {
+            plane_updater_->UpdateState(&state_);
+        }
 
-    // if (image_type == WPJ::MeasureType::kMonoImage) {
-    //     viz_->DrawImage(img_ptr->image, tracked_features, new_features);
-    // }
+        ++visual_frame_count_;
+        if (visual_frame_count_ == 1 || visual_frame_count_ % 100 == 0) {
+            std::cout << "[Visual] frame=" << visual_frame_count_
+                      << " tracked=" << tracked_pt_ids.size()
+                      << " new=" << new_pt_ids.size()
+                      << " lost=" << lost_pt_ids.size()
+                      << " map_points=" << map_points.size()
+                      << " window=" << state_.camera_frames.size()
+                      << " ekf_updates=" << visual_update_count_
+                      << " z=" << state_.wheel_pose.P_G_O[2] << std::endl;
+        }
+
+        viz_->DrawWheelPose(state_.wheel_pose.R_G_O, state_.wheel_pose.P_G_O);
+        viz_->DrawFeatures(map_points);
+        viz_->DrawCameras(GetCameraPoses());
+        viz_->DrawImage(img_ptr->image, tracked_features, new_features);
+    }
     
     const double yaw = std::atan2(state_.wheel_pose.R_G_O(1, 0), state_.wheel_pose.R_G_O(0, 0));
     data_save_file << std::to_string(state_.timestamp) << " "
