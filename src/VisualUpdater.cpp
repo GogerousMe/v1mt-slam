@@ -135,6 +135,12 @@ bool VisualUpdater::UpdateState(const cv::Mat& image, const bool marg_oldest,
 }
 
 // 移除哪些使用过/跟踪失败的特征点
+void VisualUpdater::DiscardFeaturesWithoutUpdate(
+    const std::vector<long int>& feature_ids, StateVectorVW* state) {
+    const std::unordered_set<long int> dynamic_ids(feature_ids.begin(), feature_ids.end());
+    RemoveUsedFeatures(dynamic_ids, state);
+}
+
 void VisualUpdater::RemoveUsedFeatures(const std::unordered_set<long int>& lost_ft_ids_set, StateVectorVW* state) {
     // Remove used features
     for (const auto& id : lost_ft_ids_set) {

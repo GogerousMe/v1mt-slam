@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>类脑SLAM · M0阶段进展</title>
+  <style>
+    :root {
+      --paper: #f7f3e9;
+      --paper-deep: #eee8da;
+      --ink: #273039;
+      --muted: #687078;
+      --line: #d8d0c1;
+      --red: #ba4a3c;
+      --green: #48765b;
+      --yellow: #c59135;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .page { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    header { padding: 72px 0 42px; border-bottom: 1px solid var(--line); }
+    .kicker { color: var(--red); font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+    h1 { margin: 8px 0 12px; font-family: Georgia, "Songti SC", serif; font-size: clamp(38px, 7vw, 68px); font-weight: 500; line-height: 1.08; }
+    .lead { max-width: 700px; margin: 0; color: var(--muted); font-size: 18px; }
+    .state { display: inline-block; margin-top: 20px; padding: 6px 12px; border: 1px solid var(--yellow); border-radius: 4px; color: #7d5a20; font-size: 13px; }
+    nav { position: sticky; top: 0; z-index: 5; background: rgba(247,243,233,.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+    nav .page { display: flex; gap: 24px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; white-space: nowrap; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+    nav a:hover { color: var(--red); }
+    section { padding: 52px 0 4px; scroll-margin-top: 48px; }
+    h2 { margin: 0 0 22px; font-family: Georgia, "Songti SC", serif; font-size: 30px; font-weight: 500; }
+    h3 { margin: 0 0 7px; font-size: 16px; }
+    p { margin: 7px 0 14px; }
+    ul { margin: 8px 0; padding-left: 1.2em; }
+    li { margin: 7px 0; }
+    .muted { color: var(--muted); }
+    .grid { display: grid; gap: 18px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .item { padding: 19px 20px; border-top: 2px solid var(--ink); background: rgba(255,255,255,.26); }
+    .item p, .item li { color: var(--muted); font-size: 14px; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .step { padding: 20px 18px; border-right: 1px solid var(--line); }
+    .step:last-child { border-right: 0; }
+    .step b { display: block; margin-bottom: 5px; color: var(--red); font-size: 14px; }
+    .step span { color: var(--muted); font-size: 14px; }
+    .method { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; }
+    .method-box { min-height: 120px; padding: 20px; border: 1px solid var(--line); background: rgba(255,255,255,.3); }
+    .plus { color: var(--red); font-family: Georgia, serif; font-size: 30px; }
+    .formula { margin-top: 18px; padding: 13px 18px; border-left: 3px solid var(--red); background: var(--paper-deep); font-family: Georgia, "Songti SC", serif; }
+    video { display: block; width: 100%; max-height: 75vh; border: 1px solid var(--line); background: #111; }
+    a { color: #356b58; }
+    figure { margin: 0; }
+    figure img { display: block; width: 100%; border: 1px solid var(--line); background: #111; }
+    figcaption { padding-top: 8px; color: var(--muted); font-size: 13px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 15px 0 22px; font-size: 13px; color: var(--muted); }
+    .dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: 0; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 24px 0; border: 1px solid var(--line); }
+    .stat { padding: 18px; border-right: 1px solid var(--line); }
+    .stat:last-child { border-right: 0; }
+    .stat strong { display: block; font-family: Georgia, serif; font-size: 28px; font-weight: 500; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--ink); }
+    th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { font-size: 13px; }
+    td { color: var(--muted); font-size: 14px; }
+    .result { padding: 22px; border-left: 4px solid var(--green); background: #edf0e8; }
+    footer { margin-top: 70px; padding: 28px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    @media (max-width: 780px) {
+      .grid-2, .grid-3, .steps, .stats { grid-template-columns: 1fr; }
+      .step, .stat { border-right: 0; border-bottom: 1px solid var(--line); }
+      .step:last-child, .stat:last-child { border-bottom: 0; }
+      .method { grid-template-columns: 1fr; }
+      .plus { text-align: center; line-height: 1; }
+      th, td { padding: 10px 7px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="page">
+      <div class="kicker">NEUROMORPHIC SLAM · M0</div>
+      <h1>M0阶段进展</h1>
+      <p class="lead">融合V1–MT运动响应与轮速/IMU自运动，生成独立运动候选Mask。</p>
+      <span class="state">工程链路已跑通 · 尚未完成量化验收</span>
+    </div>
+  </header>
+
+  <nav>
+    <div class="page">
+      <a href="#done">已完成</a>
+      <a href="#motion">自运动</a>
+      <a href="#method">融合方法</a>
+      <a href="#view">结果展示</a>
+      <a href="#next">问题与优化</a>
+      <a href="#data">后续验证</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <section id="done">
+      <h2>M0阶段已完成</h2>
+      <div class="grid grid-3">
+        <div class="item"><h3>图像准备</h3><ul><li>KAIST urban31</li><li>80×35等比例缩放</li><li>padding为80×80</li></ul></div>
+        <div class="item"><h3>V1–MT输出</h3><ul><li>9,580帧</li><li>每帧80×80×8方向响应</li><li>完成方向、强度和置信度解码</li></ul></div>
+        <div class="item"><h3>离线融合</h3><ul><li>轮速/IMU帧间运动</li><li>静态背景方向预测</li><li>残差、三态Mask和视频</li></ul></div>
+      </div>
+    </section>
+
+    <section id="motion">
+      <h2>轮速/IMU如何得到相机自运动</h2>
+      <div class="steps">
+        <div class="step"><b>确定时间段</b><span>以相邻图像时间戳为边界，对齐这段时间内的轮速和IMU数据。</span></div>
+        <div class="step"><b>计算前进距离</b><span>由左右轮累计脉冲差得到两轮位移，再求车辆中心位移。</span></div>
+        <div class="step"><b>计算转角</b><span>积分时间段内全部IMU航向角速度，得到车辆帧间转角。</span></div>
+        <div class="step"><b>转换到相机</b><span>结合车辆—相机外参，得到相机帧间平移和旋转。</span></div>
+      </div>
+      <p class="muted">结果用于回答：如果环境完全静止，相邻图像中的背景应该向哪里运动。</p>
+    </section>
+
+    <section id="method">
+      <h2>融合方法</h2>
+      <div class="method">
+        <div class="method-box"><h3>V1–MT观察</h3><p class="muted">将8个方向通道合成为局部运动方向，并计算响应强度和方向置信度。</p></div>
+        <div class="plus">+</div>
+        <div class="method-box"><h3>自运动预测</h3><p class="muted">根据相机平移和内参，计算静态背景在各位置应有的FOE运动方向。</p></div>
+      </div>
+      <div class="formula">方向残差：r = 1 − cos（MT观察方向 − 背景预测方向）</div>
+      <ul>
+        <li>残差接近0：与静态背景一致。</li>
+        <li>残差达到0.5：方向约相差60°，当前开始标为动态候选。</li>
+        <li>信息不足、车辆停止或转角过大：标为UNKNOWN。</li>
+      </ul>
+    </section>
+
+    <section id="view">
+      <h2>当前结果</h2>
+      <video controls preload="metadata">
+        <source src="../scripts/M0_dev_first1000_mask_overlay_panel.mp4" type="video/mp4">
+        浏览器无法播放该视频。
+      </video>
+      <p class="muted"><a href="../scripts/M0_dev_first1000_mask_overlay_panel.mp4">单独打开视频</a></p>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#48765b"></i>绿色：STATIC</span>
+        <span><i class="dot" style="background:#d94338"></i>红色：DYNAMIC候选</span>
+        <span><i class="dot" style="background:#888"></i>灰色：UNKNOWN</span>
+        <span><i class="dot" style="background:#c59135"></i>黄色轮廓：动态候选边界</span>
+      </div>
+
+      <div class="item">
+        <h3>四联图从左到右</h3>
+        <ol>
+          <li><b>原图：</b>实际80×80 V1–MT输入。</li>
+          <li><b>方向残差：</b>0～2的连续热力图；蓝紫色较低，黄红色较高，黑色不参与计算。</li>
+          <li><b>三态Mask：</b>将连续残差转换为STATIC、DYNAMIC和UNKNOWN。</li>
+          <li><b>融合图：</b>把Mask覆盖回V1–MT输入，便于观察位置是否正确。</li>
+        </ol>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><strong>473,037</strong><span>参与分类的像素</span></div>
+        <div class="stat"><strong style="color:var(--green)">11.47%</strong><span>全部ROI中的STATIC</span></div>
+        <div class="stat"><strong style="color:var(--red)">5.43%</strong><span>全部ROI中的DYNAMIC候选</span></div>
+        <div class="stat"><strong style="color:#866423">83.11%</strong><span>全部ROI中的UNKNOWN</span></div>
+      </div>
+
+      <div class="grid grid-2">
+        <figure><img src="../temp/clips/dev_first1000_mask_overlay/panel/frame_00405.png" alt="帧405四联图"><figcaption>帧405：左侧大型车辆形成较集中的高残差区域。</figcaption></figure>
+        <figure><img src="../temp/clips/dev_first1000_mask_overlay/panel/frame_00700.png" alt="帧700四联图"><figcaption>帧700：多辆车局部被突出，但目标内部仍有红绿混杂。</figcaption></figure>
+      </div>
+
+      <div class="result" style="margin-top:22px">
+        <b>当前结论</b>
+        <ul>
+          <li>完整离线链路已经跑通。</li>
+          <li>部分车辆区域出现了合理的高残差。</li>
+          <li>背景误报、Mask碎片和大量UNKNOWN仍然明显。</li>
+          <li>当前是候选Mask，不能视为动态检测准确率。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="next">
+      <h2>主要问题与优化方向</h2>
+      <table>
+        <thead><tr><th>问题</th><th>可能原因</th><th>下一步</th></tr></thead>
+        <tbody>
+          <tr><td>背景边缘误报</td><td>时间延迟、小幅旋转、阈值未标定</td><td>扫描−3～+3帧偏移，使用静态背景选择最佳对齐</td></tr>
+          <tr><td>Mask碎片化</td><td>MT主要响应运动边缘，分辨率较低</td><td>时间平滑、连通域、闭运算和有限膨胀</td></tr>
+          <tr><td>转弯处理不足</td><td>旋转光流和放电次数单位不同</td><td>优先用IMU去旋转图像，再重新运行V1–MT</td></tr>
+          <tr><td>停止阶段全UNKNOWN</td><td>没有可用的平移FOE</td><td>增加静止分支：稳定MT运动响应直接作为动态候选</td></tr>
+          <tr><td>无法计算准确率</td><td>当前片段没有动态像素真值</td><td>人工标注KAIST短片段，并引入带真值的数据集</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="data">
+      <h2>后续专门验证</h2>
+      <div class="grid grid-2">
+        <div class="item"><h3>人工方向刺激</h3><p>验证8方向映射、速度响应、静止误响应和V1–MT时间延迟。</p></div>
+        <div class="item"><h3>Virtual KITTI 2</h3><p>利用深度、光流、相机位姿和实例Mask，验证背景预测、方向误差、F1和IoU。</p></div>
+        <div class="item"><h3><a href="https://www.selectdataset.com/dataset/c2c7ab8936ad4bcb175098329d81cadf" target="_blank" rel="noopener noreferrer">VIODE</a></h3><p>利用同步双目、IMU、真值轨迹和动态分割，重点验证旋转补偿。</p></div>
+        <div class="item"><h3>KAIST</h3><p>人工标注短片段后完成真实Mask验证；最终比较B/C组ATE、RPE和航向误差。</p></div>
+        <div class="item"><h3>KITTI Scene Flow</h3><p>利用真实道路光流、视差和前景/背景信息进行视觉模块对照。</p></div>
+        <div class="item"><h3><a href="https://www.5radar.com/dataopensource/news/74189/%E6%B8%85%E5%8D%8E%E5%A4%A7%E5%AD%A6-%E5%8F%91%E5%B8%83-openloris-scene-%E6%95%B0%E6%8D%AE%E9%9B%86-%E5%BA%94%E7%94%A8%E5%9C%A8-%E6%9C%8D%E5%8A%A1%E6%9C%BA%E5%99%A8%E4%BA%BA%E3%80%81slam-%E9%A2%86%E5%9F%9F" target="_blank" rel="noopener noreferrer">OpenLORIS（可选）</a></h3><p>使用RGB-D、IMU、基础里程计和真值轨迹验证跨平台泛化。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="page">visual-wheel-imu-PJ · KAIST urban31 · M0 offline validation</div></footer>
+</body>
+</html>

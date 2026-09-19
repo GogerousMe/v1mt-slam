@@ -46,6 +46,10 @@ public:
                      std::vector<Eigen::Vector2d>* new_features,
                      std::vector<Eigen::Vector3d>* map_points);
 
+    // Purge dynamic tracks without triangulating them or creating an EKF update.
+    void DiscardFeaturesWithoutUpdate(const std::vector<long int>& feature_ids,
+                                      StateVectorVW* state);
+
 private:
     bool ComputeProjectionResidualJacobian(const Eigen::Matrix3d& G_R_C,
                                            const Eigen::Vector3d& G_p_C,

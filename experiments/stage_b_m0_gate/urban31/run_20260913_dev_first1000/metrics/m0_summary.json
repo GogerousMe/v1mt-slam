@@ -1,0 +1,43 @@
+{
+  "schema": "m0_experiment_record_v1",
+  "dataset": "KAIST urban31-gangnam",
+  "frame_range": [0, 999],
+  "frame_count": 1000,
+  "prepared_sequence_frames": 9580,
+  "camera_motion": {
+    "full_intervals": 9579,
+    "full_valid_intervals": 9544,
+    "clip_valid_intervals": 994
+  },
+  "mt": {
+    "shape_y_x_direction": [80, 80, 8],
+    "valid_roi_xywh": [0, 22, 80, 35],
+    "mean_total_spikes_valid_roi": 11211.933,
+    "mean_active_pixel_ratio_valid_roi": 0.2129717857142857,
+    "mean_direction_confidence_active_valid_roi": 0.802845335483551
+  },
+  "residual_parameters": {
+    "warmup_frames": 10,
+    "min_strength": 1.0,
+    "min_confidence": 0.6,
+    "max_abs_yaw_rad": 0.005,
+    "dynamic_threshold": 0.5,
+    "mask_residual": "direction",
+    "motion_frame_offset": 0
+  },
+  "residual_statistics": {
+    "normal_frames": 806,
+    "warmup_frames": 10,
+    "invalid_motion_frames": 4,
+    "rotation_gate_frames": 4,
+    "invalid_geometry_frames": 176,
+    "analysis_valid_pixels": 473037,
+    "static_pixels": 321118,
+    "dynamic_pixels": 151919,
+    "unknown_pixels_roi": 2326963,
+    "dynamic_ratio_classified": 0.3211566959878403,
+    "weighted_mean_direction_residual": 0.4443,
+    "median_of_frame_medians_direction": 0.2237
+  },
+  "result": "engineering_chain_passed_m0_quantitative_gate_not_passed"
+}

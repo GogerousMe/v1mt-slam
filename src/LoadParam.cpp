@@ -102,6 +102,52 @@ void LoadParam(const std::string& param_file, Parameter* params) {
     }
     cv_params["sys_config.enable_plane_update"] >> params->sys_config.enable_plane_update;
     cv_params["sys_config.enable_gps_visual"] >> params->sys_config.enable_gps_visual;
+
+    params->sys_config.enable_dynamic_mask = false;
+    const cv::FileNode enable_dynamic_mask_node = cv_params["sys_config.enable_dynamic_mask"];
+    if (!enable_dynamic_mask_node.empty()) {
+        enable_dynamic_mask_node >> params->sys_config.enable_dynamic_mask;
+    }
+    const cv::FileNode mask_manifest_node = cv_params["dynamic_mask.manifest"];
+    if (!mask_manifest_node.empty()) {
+        mask_manifest_node >> params->dynamic_mask.manifest;
+    }
+    const cv::FileNode mask_time_node = cv_params["dynamic_mask.max_time_diff_s"];
+    if (!mask_time_node.empty()) {
+        mask_time_node >> params->dynamic_mask.max_time_diff_s;
+    }
+    const cv::FileNode mask_class_node = cv_params["dynamic_mask.dynamic_class_value"];
+    if (!mask_class_node.empty()) {
+        mask_class_node >> params->dynamic_mask.dynamic_class_value;
+    }
+    const cv::FileNode min_features_node = cv_params["dynamic_mask.min_remaining_features"];
+    if (!min_features_node.empty()) {
+        min_features_node >> params->dynamic_mask.min_remaining_features;
+    }
+    const cv::FileNode fail_open_node = cv_params["dynamic_mask.fail_open"];
+    if (!fail_open_node.empty()) {
+        fail_open_node >> params->dynamic_mask.fail_open;
+    }
+
+    const cv::FileNode enable_frontend_csv_node =
+        cv_params["diagnostics.enable_frontend_csv"];
+    if (!enable_frontend_csv_node.empty()) {
+        enable_frontend_csv_node >> params->diagnostics.enable_frontend_csv;
+    }
+    const cv::FileNode frontend_csv_node = cv_params["diagnostics.frontend_csv"];
+    if (!frontend_csv_node.empty()) {
+        frontend_csv_node >> params->diagnostics.frontend_csv;
+    }
+    const cv::FileNode feature_grid_cols_node =
+        cv_params["diagnostics.feature_grid_cols"];
+    if (!feature_grid_cols_node.empty()) {
+        feature_grid_cols_node >> params->diagnostics.feature_grid_cols;
+    }
+    const cv::FileNode feature_grid_rows_node =
+        cv_params["diagnostics.feature_grid_rows"];
+    if (!feature_grid_rows_node.empty()) {
+        feature_grid_rows_node >> params->diagnostics.feature_grid_rows;
+    }
     
 }
 

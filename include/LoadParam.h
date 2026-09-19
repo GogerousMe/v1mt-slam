@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include <Eigen/Core>
 
 #include <Visualizer.h>
@@ -60,6 +62,22 @@ struct SysConfig {
     bool enable_visual_update;
     bool enable_plane_update;
     bool enable_gps_visual;
+    bool enable_dynamic_mask;
+};
+
+struct DynamicMaskParam {
+    std::string manifest;
+    double max_time_diff_s = 0.01;
+    int dynamic_class_value = 2;
+    int min_remaining_features = 40;
+    bool fail_open = true;
+};
+
+struct DiagnosticsParam {
+    bool enable_frontend_csv = false;
+    std::string frontend_csv = "result/frontend_stats.csv";
+    int feature_grid_cols = 8;
+    int feature_grid_rows = 4;
 };
 
 struct Parameter {
@@ -78,6 +96,8 @@ struct Parameter {
     KLTFeatureTracker::Config tracker_config;
     VisualUpdater::Config visual_updater_config;
     PlaneUpdater::Config plane_updater_config;
+    DynamicMaskParam dynamic_mask;
+    DiagnosticsParam diagnostics;
 
     SysConfig sys_config;
 

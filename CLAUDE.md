@@ -1,104 +1,101 @@
 # CLAUDE.md
 
-项目级记忆文档：记录项目定位、当前状态、V1-MT 融合任务目标与关键实现事实，供后续会话快速重建上下文。
+项目级记忆文档：记录项目定位、**当前进度**、关键实现事实与决策，供新会话快速重建上下文。
+最后更新：2026-09-13。
 
 ## 一句话定位
 
-`visual-wheel-imu-PJ` 是一个 EKF 多传感器融合定位系统（命名空间 `WPJ`），融合**轮速计 + IMU（z 轴角速度）+ 视觉（KLT 特征）**。目标是接入类脑视觉前端 **V1-MT**，做**非语义动态物体检测与过滤**（仿生前庭眼动反射 VOR），提升动态场景下的轨迹精度。
+`visual-wheel-imu-PJ` 是一个 EKF 多传感器融合定位系统（命名空间 `WPJ`），融合**轮速计 + IMU（z 轴角速度）+ 视觉（KLT 特征）**。目标是接入类脑视觉前端 **V1-MT**，做**非语义动态物体检测与过滤**（仿生前庭眼动反射 VOR），提升动态场景下的轨迹精度。最终为神经形态 SLAM（neuroSLAM）的空间细胞/头方向细胞/经验地图提供更可靠的位姿输入。
 
-## 顶层结构
+## 当前进度（最重要，先看这里）
 
-- `app/` `src/` `include/` `config/` — C++ 融合端（本 repo 主代码）
-- `v1mt/` — 类脑视觉前端（CARLsim 脉冲神经网络，两个模块）
-- `docs/` — 设计文档（融合方案 + 背景调研）
-- `result/` — 里程计轨迹输出 txt
-- `Thirdparty/GeographicLib` — GPS 经纬高→ENU 转换
+权威指南是 **`docs/融合方案落地指南-v2.md`**（V2 已取代 V1，V1 可归档）。它把项目分成阶段 A~F。
 
-## 融合端现状（visual-wheel-imu-PJ）
+- **基线 A（纯轮速 + IMU）**：✅ 已完成并归档。
+  - urban31-gangnam（轨迹约 11.2 km）上：位置 ATE RMSE **109.336 m**、航向误差 RMSE **42.132 °**（均值 -27.6°）、RPE RMSE **0.110 m**，漂移占比 0.85%。
+  - 距离准（轨迹长度差仅 0.2%），误差主要来自**航向漂移**。
+- **阶段 B（轮速 + IMU + 视觉，无 V1-MT）**：🔄 进行中。
+  - 视觉管线已**从注释恢复**，由配置开关 `sys_config.enable_visual_update` 控制（默认 false）。
+  - **B0**（视觉开、平面约束关）：失败——ATE RMSE 239.162 m，z 从 0 漂到 2636.33 m。原因：视觉状态是 6-DOF，而轮速+单轴 IMU 约束不了 roll/pitch/z。
+  - **B1**（视觉开 + 平面约束开，`enable_visual_update: 1` + `enable_plane_update: 1`）：当前配置，待验证。
+  - 运行细节见 `docs/B组视觉基线运行指南.md`。
+- **阶段 C（+V1-MT mask）**：未开始。
+- **阶段 D~F**：未开始（F 空间细胞需先拿到空间细胞代码）。
 
-### 活跃路径（当前能跑）
-`src/FilterFusionSystem.cpp::FeedWheelData()` 是主流程：
+## 运行环境与工作流
+
+- **代码在 Linux 服务器跑**（`superuser@Rocket`，`~/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ`）；**Windows 本机（`D:\A_Gorger\program\visual-wheel-imu-PJ`）只做设计/改代码**。
+- **git 仓库在 Windows**，已推送到 `git@github.com:GogerousMe/neuroSLAM.git`（分支 `main`）。服务器代码用 `git pull` 或手动同步。
+- KAIST 数据在 `/media/superuser/LXM1/SLAM数据/KAIST/`。
+- 服务器编译：`cmake -S . -B build && cmake --build build -j$(nproc)`（不要复用别处拷贝来的 CMakeCache.txt）。无显示器用 `xvfb-run -a`。
+
+## KAIST 数据（关键格式，务必记住）
 
 ```
-轮速脉冲 → EFK_Predict::wheelpropagator()（左右轮 → delta_dist / delta_yaw）
-        → predict()（2D/3D 位姿预测）
-        → EKFUpdate(err, Q, &state_)（用 IMU z 轴角速度观测修正 yaw）
-        → 写轨迹到 result/*.txt
+KAIST/urbanXX/urbanXX-name/          ← 这才是 data_folder
+├── global_pose.csv                   ← 真值（在 urbanXX-name/ 层，不在 sensor_data/！）
+├── sensor_data/
+│   ├── encoder.csv                   ← 无表头：timestamp, left, right
+│   ├── xsens_imu.csv                 ← 17 列，见下
+│   ├── gps.csv / vrs_gps.csv / fog.csv / data_stamp.csv
+└── image/stereo_left/{ns_timestamp}.png   ← 单通道 Bayer，1280×560
 ```
 
-即当前只有 **轮速 + IMU 的 EKF 里程计**在跑（状态为 xy + yaw 的 2D/SE2 模型）。
+- **`xsens_imu.csv` 是 17 列**（不是 7 列！之前踩过截断的坑）：
+  `[0]=ts, [1..4]=四元数, [5..7]=roll/pitch/yaw(度), [8..10]=陀螺 wx/wy/wz(rad/s), [11..13]=加速度 ax/ay/az(m/s²), [14..16]=磁力计`
+  - **wz 在第 10 列**（`line_data_vec[10]`）。曾误改成 `[6]`（那是俯仰角），已修正回 `[8][9][10]`。
+  - 判据：`[13]≈9.75≈重力` → `[11..13]` 是加速度 → `[8..10]` 是陀螺。
+- **`global_pose.csv`**：`timestamp(ns), R11,R12,R13, x, R21,R22,R23, y, R31,R32,R33, z`（UTM 坐标，13 列）。
+- **时间戳单位**：EKF 输出是**秒**（`*1e-9` 转换过），`global_pose.csv`/`xsens_imu.csv` 是**纳秒**。评估脚本已自动 `÷1e9`。
 
-### 视觉管线（代码完整，但被注释）
-`FilterFusionSystem.cpp` 第 126–169 行整条视觉管线被注释：
+## 融合端代码（visual-wheel-imu-PJ）
 
-```
-AugmentState（增广相机状态）
-→ TrackImage（KLT 特征追踪 + F 矩阵外点剔除）
-→ VisualUpdater::UpdateState（三角化 + 视觉残差雅可比 + EKF 更新）
-→ MargOldestState（边缘化最老相机状态）
-→ PlaneUpdater（地面平面约束，可选）
-```
-
-这些模块的 `.cpp` 实现**全部完整**（`FeatureTracker.cpp` / `VisualUpdater.cpp` / `StateAugmentor.cpp` / `StateMarginalizer.cpp` / `Triangulator.cpp`），只是没接进主循环。视觉状态模型是 SE3（滑窗 = 当前轮速位姿 + N 帧相机位姿，见 `include/State.h`）。
-
-### 数据集与入口
-- `RunCQUData`：自采车数据，Bayer 格式相机，640×480，`config/CQU.yaml`
-- `RunKAISATData`：KAIST（xsens IMU + encoder + GPS），1280×560，`config/KAIST.yaml`
+- 主流程：`src/FilterFusionSystem.cpp::FeedWheelData()`。
+- 轮速+IMU：`EKFPredict`（轮速差分 → delta_dist/delta_yaw）+ `EKFUpdate`（IMU ωz 观测修 yaw）。
+- 视觉（已恢复，受 `enable_visual_update` 开关控制）：`AugmentState → KLFTrackImage → VisualUpdater::UpdateState（三角化+视觉残差 EKF）→ MargOldestState → PlaneUpdater`。
+- 轨迹输出：`result/trajectory.txt`，格式 `timestamp x y z yaw`（5 列）。
+  - **yaw 必须从 `atan2(R_G_O(1,0), R_G_O(0,0))` 提取，不能用 `x_n`**——视觉 `UpdateVW` 只更新 `R_G_O` 不同步 `x_n`。
+- 两个入口：`RunCQUData`（自采车 640×480）、`RunKAISATData`（KAIST 1280×560）。
 
 ## V1-MT 前端（v1mt/，CARLsim 类脑网络）
 
-分两个模块：
+- 模块 1 **V1→MT 光流**（`v1mt/v1mt_wyq/src/main_v1toCDS1.cpp`）：MotionEnergy 库（Simoncelli & Heeger 1998）+ CARLsim。MT1CDS 群 `80×80×8`（每像素 8 方向），输出二进制 spike `spk_MT1CDS.dat`。
+- 模块 2 **MT→MST 航向**（`v1mt/main_MST-heading-stdp.cpp`）：E-STDP/STDP 学习航向。**v1 暂不用**，留作"纯类脑"扩展。
+- **V1-MT 输出是二进制 spike `.dat`**，不是逐帧发放率 TXT。V2 建议优先用 MATLAB `readSpikes()` 或改 C++ 用 SpikeMonitor API 导出，不逆向解析二进制。
+- 分辨率代码里 `#define nrX 80`（80×80），另有 `v1mt_108x108.dat`（411MB），需确认实际用哪个。
 
-1. **V1→MT 光流**（`v1mt/v1mt_wyq/src/main_v1toCDS1.cpp`）：CARLsim + MotionEnergy 库（Simoncelli & Heeger 1998 运动能量模型）把视频帧转成 V1 复细胞响应，再连到 MT 方向选择性神经元。
-   - V1 群：`80×80×84`（28 时空滤波 × 3 尺度）
-   - MT1CDS 群：`80×80×8`（每像素 8 方向，45° 间隔）→ 输出 `spk_MT1CDS.dat`
-   - 连接权重用 `motionProj1[28][8]` 矩阵（Simoncelli-Heeger 模型的 28→8 投影）
+## V2 指南的核心技术决策（与 V1 的重要区别）
 
-2. **MT→MST 航向**（`v1mt/main_MST-heading-stdp.cpp`）：读 MT 发放率，用 E-STDP/STDP 学习航向（heading），MST 群 4×4，通过 ECJ/PTI 做参数演化。
+1. **两层融合**：第一层定位融合（轮速+IMU+静态视觉→EKF→位姿）；第二层运动分离融合（V1-MT 观测 + 轮速/IMU 自运动 → 动态 Mask → 过滤第一层特征）。
+2. **深度问题**：V1 的"总方向余弦规避深度"是错的。V2 改为**先算旋转光流 → 从观测去除旋转 → 再比平移 FOE/极线方向**（旋转光流不依赖深度，平移方向不依赖深度，只有平移模长依赖深度）。
+3. **各向异性降采样**：KAIST 1280×560 不能直接拉成 80×80。V2 用**等比例缩放 + padding**（1280×560→80×35→pad 80×80），`cy'=cy*scale+pad_top`。
+4. **三态 Mask**：STATIC / DYNAMIC / UNKNOWN（低响应不硬判静态）。
+5. **动态特征分离**：动态 ID 必须走独立 `dynamic_discard_ids`，**不能并入 `lost_pt_ids`**（`VisualUpdater` 会把 lost_pt_ids 拿去三角化）。
+6. **帧间相对运动**：用 [t(k-1), t(k)] 帧间积分，不能最近邻取单个 Vx/wz。
+7. **实验组**：A=轮速+IMU、B=+视觉、C=+V1-MT mask、D=B+人工理想 Mask（判断理论上限）。
+8. **评估**：ATE-2D、航向用**绝对误差**（不用带符号均值）、RPE 用 SE(2) 相对变换（当前脚本的 RPE 太简陋，需按 V2 重写）。
 
-### 关键实现事实（融合接口，重要）
-- V1-MT 的**输出是二进制 spike `.dat`**（CARLsim SpikeMonitor 格式），**不是**设计文档 M2 假设的"每帧一行 80×80×8 的 TXT 发放率"。融合前需先把 binary spike → 逐帧 8 方向发放率矩阵（该解析脚本尚不存在）。
-- 代码里分辨率 `#define nrX 80`（80×80），但存在 `v1mt/v1mt_wyq/v1mt_108x108.dat`（411MB，2025-05-05），说明可能已改用 108×108，需确认。
-- 输入 `.dat` 是 VisualStimulus 二进制格式（header + 帧数据），由 `scripts/createStimFromImage.m` 等 MATLAB 脚本生成。
+## 评估流程
 
-## 融合任务目标（VOR 仿生前庭眼动反射）
+- `scripts/evaluate_trajectory.py`：加载 `result/trajectory.txt` + `global_pose.csv` → 时间戳对齐（真值 ns÷1e9）→ Umeyama 2D 对齐 → 输出 ATE / 航向误差 / RPE。
+- `scripts/inspect_kaist.py`：解析 KAIST 数据目录结构。
+- 生成物：`aligned_est.txt`、`aligned_gt.txt`、`trajectory_comparison.svg`（已加入 .gitignore）。
 
-```
-轮速+IMU（本体感觉）→ 预期光流方向 θ_expected
-V1-MT（视觉皮层）  → 观测光流方向 θ_observed
-cos(θ_expected − θ_observed) < 阈值 → 动态像素 → Mask
-用 Mask 过滤动态特征点 → 只用静态点做视觉 EKF 更新
-```
+## 已知问题 / 待办
 
-关键技巧：只比**方向**不比模长，规避了对场景深度 Z 的依赖（旋转分量方向只依赖像素坐标，平移分量从 FOE 辐射）。
+- [ ] **B1 验证**：视觉+平面约束能否跑出比 A 组（109m）更好的结果、且 z 不漂移。
+- [ ] **航向误差大（42°，均值 -27.6°）**：可能来源 gyro 零偏、`Q=125`（`FilterFusionSystem.cpp:137`，CQU 用 0.5）、`0.52` 系数（应为 0.5）。待排查。
+- [ ] **RANSAC 标签疑点**：`B组视觉基线运行指南.md` 说"未发现 RANSAC"，但 `src/FeatureTracker.cpp` 里确有 `cv::findFundamentalMat(..., FM_RANSAC, ...)`。建议核对实验组标签。
+- [ ] 评估脚本的航向"带符号均值"、RPE 需按 V2 修正。
+- [ ] V1-MT 二进制 spike 解析、分辨率确认、KAIST 动态片段选取。
+- [ ] 把基线 A 数字和 B 组进展回填进 `docs/实验记录.md` 与 V2 状态表。
 
-设计文档已规划 M0–M7 八个模块，核心结论：**M0 是闸门**——先用 Python 验证"方向余弦残差能精确标出动态物体"，通过后再动 C++。
+## 文档索引
 
-## 关键设计文档（docs/）
-
-- `V1MT-Fusion-Design.md` — 最完整的融合设计（M0-M7 模块、数据流、风险、文件清单）
-- `类脑多传感器与 V1-MT 融合架构指南….md` — 与 neuroSLAM 前端区别、嵌入点、4 个防坑事项
-- `neuroSLAM+v1mt….md` — 背景调研、4 个问题回答、Step1-3 路线
-- `IMU_MT光流融合算法设计.pdf` — 光流融合算法设计（即文档里提到的 MT-IMU_Fusion_Algorithm.md）
-- `202213021096t-卫丕甲-删减版.pdf` — 毕设/论文删减版
-
-## 已定决策（2026-09-12）
-
-- **v1 不加 MST 层**：用 IMU（ωz）+ 轮速（Vx）当自运动先验；MST 层留作后续"纯类脑"升级（论文未来工作）。
-- **验证数据集：KAIST**（有真值 FOG/GPS，满足 M7 评估）。
-- **运行环境：Linux 服务器（CUDA + CARLsim）**；本机（Windows）只做方案设计 / 写代码。
-- **分辨率：v1 先定 80×80**（mask 只服务稀疏特征点，够用；后续按需升 108/128）。
-
-## 待办（按顺序）
-
-- [ ] 确认 KAIST 片段（26/29/39）里有明显动态物体（否则 mask 全零无法验证）
-- [ ] 写 binary spike → 逐帧 8 方向发放率 的解析脚本（M2 前置）
-- [ ] M1 补充：用"有效内参"在 80×80 网格上算 θ_expected（见下方 KAIST 各向异性问题）
-- [ ] M0 Python 冒烟验证 → 逐步接 KAIST
-- [ ] 后续：恢复视觉管线（M6）+ 特征过滤（M5）+ ATE 对比（M7）
-
-## KAIST 特有的关键坑（各向异性降采样）
-
-KAIST 相机 1280×560 → V1-MT 80×80，缩放比 x:16 / y:7，**非均匀压缩会扭曲光流方向**。
-解决：M1 用"有效内参" `(fx/16, fy/7, cx/16, cy/7)` 直接在 80×80 网格算 θ_expected，
-让 θ_expected 与 θ_observed 同处一个坐标系，再比方向余弦。（CQU 640×480→80×80 是 8×/6×，同病但较轻）
+- `docs/融合方案落地指南-v2.md` — **权威方案**（阶段 A~F、技术决策、评估体系、风险排查表）。
+- `docs/融合方案落地指南-v1.md` — 旧版，可归档。
+- `docs/实验记录.md` — 阶段进度与指标台账。
+- `docs/B组视觉基线运行指南.md` — B 组编译/运行/验收步骤。
+- `docs/V1MT-Fusion-Design.md` — 早期 M0-M7 设计（部分被 V2 修正）。
+- `docs/类脑多传感器与 V1-MT 融合架构指南….md`、`docs/neuroSLAM+v1mt….md` — 背景调研。
+- `scripts/` — 评估与数据解析脚本。

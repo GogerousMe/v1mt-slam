@@ -1,7 +1,9 @@
 #include <FilterFusionSystem.h>
 
+#include <algorithm>
 #include <assert.h>
 #include <cmath>
+#include <unordered_set>
 #include <glog/logging.h>
 
 namespace WPJ {
@@ -21,15 +23,56 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     config_.enable_visual_update = param_.sys_config.enable_visual_update;
     config_.enable_plane_update = param_.sys_config.enable_plane_update;
     config_.enable_gps_visual = param_.sys_config.enable_gps_visual;
+    config_.enable_dynamic_mask = param_.sys_config.enable_dynamic_mask;
+    config_.dynamic_mask_class_value = param_.dynamic_mask.dynamic_class_value;
+    config_.dynamic_mask_min_remaining_features =
+        param_.dynamic_mask.min_remaining_features;
+    config_.dynamic_mask_fail_open = param_.dynamic_mask.fail_open;
+    config_.enable_frontend_csv = param_.diagnostics.enable_frontend_csv;
+    config_.frontend_csv = param_.diagnostics.frontend_csv;
+    config_.feature_grid_cols = param_.diagnostics.feature_grid_cols;
+    config_.feature_grid_rows = param_.diagnostics.feature_grid_rows;
 
     if (config_.sliding_window_size_ <= 0) {
         LOG(FATAL) << "[FilterFusionSystem]: sliding_window_size must be positive.";
+    }
+    if (config_.dynamic_mask_min_remaining_features < 0) {
+        LOG(FATAL) << "[DynamicMask] min_remaining_features must be non-negative.";
+    }
+    if (config_.dynamic_mask_class_value < 0 || config_.dynamic_mask_class_value > 255) {
+        LOG(FATAL) << "[DynamicMask] dynamic_class_value must fit uint8.";
+    }
+    if (config_.feature_grid_cols <= 0 || config_.feature_grid_rows <= 0) {
+        LOG(FATAL) << "[Diagnostics] feature grid dimensions must be positive.";
     }
     std::cout << "[System] visual_update="
               << (config_.enable_visual_update ? "ON" : "OFF")
               << " plane_update="
               << (config_.enable_plane_update ? "ON" : "OFF")
+              << " dynamic_mask="
+              << (config_.enable_dynamic_mask ? "ON" : "OFF")
+              << " frontend_csv="
+              << (config_.enable_frontend_csv ? "ON" : "OFF")
               << " sliding_window=" << config_.sliding_window_size_ << std::endl;
+
+    if (config_.enable_frontend_csv) {
+        frontend_stats_file_.open(config_.frontend_csv);
+        if (!frontend_stats_file_.is_open()) {
+            LOG(ERROR) << "[Diagnostics] failed to open frontend CSV: "
+                       << config_.frontend_csv;
+            config_.enable_frontend_csv = false;
+        } else {
+            frontend_stats_file_
+                << "timestamp,frame_index,mask_status,mask_time_diff_ms,"
+                << "mask_dynamic_pixel_ratio,features_before,features_after,"
+                << "dynamic_new,dynamic_history,unknown_kept,lost_count,"
+                << "map_points,ekf_updated,correction_dx,correction_dy,"
+                << "correction_dyaw,occupied_grid_count\n";
+            std::cout << "[Diagnostics] frontend_csv=" << config_.frontend_csv
+                      << " grid=" << config_.feature_grid_cols << 'x'
+                      << config_.feature_grid_rows << std::endl;
+        }
+    }
 
     // param_.data_syn.kMinWheelTimeInterval;
     // 初始化数据同步器
@@ -64,6 +107,20 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     feature_tracker_ = std::make_shared<WPJ::KLTFeatureTracker>(param_.tracker_config); 
 
     visual_updater_ = std::make_unique<VisualUpdater>(param_.visual_updater_config, camera_, feature_tracker_, triangulator);
+
+    if (config_.enable_dynamic_mask) {
+        DynamicMaskProvider::Config mask_config;
+        mask_config.manifest_path = param_.dynamic_mask.manifest;
+        mask_config.max_time_diff_s = param_.dynamic_mask.max_time_diff_s;
+        mask_config.dynamic_class_value = param_.dynamic_mask.dynamic_class_value;
+        dynamic_mask_provider_ = std::make_unique<DynamicMaskProvider>(mask_config);
+        if (!dynamic_mask_provider_->IsReady()) {
+            if (!config_.dynamic_mask_fail_open) {
+                LOG(FATAL) << "[DynamicMask] provider initialization failed.";
+            }
+            LOG(ERROR) << "[DynamicMask] provider unavailable; continuing without filtering.";
+        }
+    }
     
     if (config_.enable_plane_update) { // 如果启用平面更新，初始化平面更新器
         plane_updater_ = std::make_unique<PlaneUpdater>(param_.plane_updater_config);
@@ -82,8 +139,16 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
 
 FilterFusionSystem::~FilterFusionSystem() {
     if (data_save_file.is_open()) { data_save_file.flush(); }
+    if (frontend_stats_file_.is_open()) { frontend_stats_file_.flush(); }
     std::cout << "[SystemSummary] visual_frames=" << visual_frame_count_
               << " visual_ekf_updates=" << visual_update_count_
+              << " mask_matched_frames=" << dynamic_mask_matched_frames_
+              << " mask_missing_frames=" << dynamic_mask_missing_frames_
+              << " mask_fallback_frames=" << dynamic_mask_fallback_frames_
+              << " dynamic_discarded_features=" << dynamic_discarded_features_
+              << " dynamic_discarded_new_features=" << dynamic_discarded_new_features_
+              << " dynamic_discarded_history_features=" << dynamic_discarded_history_features_
+              << " dynamic_unknown_features=" << dynamic_unknown_features_
               << " initialized=" << (initialized_ ? 1 : 0);
     if (initialized_) {
         std::cout << " final_z=" << state_.wheel_pose.P_G_O[2];
@@ -162,6 +227,92 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         feature_tracker_->TrackImage(img_ptr->image, &tracked_pts, &tracked_pt_ids,
                                      &lost_pt_ids, &new_pt_ids);
 
+        const size_t tracked_before_mask = tracked_pt_ids.size();
+        size_t frame_dynamic_features = 0;
+        size_t frame_dynamic_new_features = 0;
+        size_t frame_dynamic_history_features = 0;
+        size_t frame_unknown_features = 0;
+        bool mask_matched = false;
+        bool mask_fallback = false;
+        double mask_time_diff_s = 0.;
+        double mask_dynamic_pixel_ratio = -1.;
+        if (config_.enable_dynamic_mask && dynamic_mask_provider_ != nullptr &&
+            dynamic_mask_provider_->IsReady()) {
+            cv::Mat class_mask;
+            if (dynamic_mask_provider_->LoadMask(img_ptr->timestamp, img_ptr->image.size(),
+                                                 &class_mask, &mask_time_diff_s)) {
+                mask_matched = true;
+                ++dynamic_mask_matched_frames_;
+                if (config_.enable_frontend_csv && !class_mask.empty()) {
+                    cv::Mat dynamic_pixels;
+                    cv::compare(class_mask, cv::Scalar(config_.dynamic_mask_class_value),
+                                dynamic_pixels, cv::CMP_EQ);
+                    mask_dynamic_pixel_ratio =
+                        static_cast<double>(cv::countNonZero(dynamic_pixels)) /
+                        static_cast<double>(class_mask.total());
+                }
+                std::vector<Eigen::Vector2d> static_or_unknown_pts;
+                std::vector<long int> static_or_unknown_ids;
+                std::vector<long int> dynamic_discard_ids;
+                static_or_unknown_pts.reserve(tracked_pts.size());
+                static_or_unknown_ids.reserve(tracked_pt_ids.size());
+
+                for (size_t index = 0; index < tracked_pt_ids.size(); ++index) {
+                    const int x = static_cast<int>(std::lround(tracked_pts[index].x()));
+                    const int y = static_cast<int>(std::lround(tracked_pts[index].y()));
+                    int class_value = 0;  // Out-of-image queries are UNKNOWN and kept.
+                    if (x >= 0 && x < class_mask.cols && y >= 0 && y < class_mask.rows) {
+                        class_value = static_cast<int>(class_mask.at<unsigned char>(y, x));
+                    }
+                    if (class_value == config_.dynamic_mask_class_value) {
+                        dynamic_discard_ids.push_back(tracked_pt_ids[index]);
+                        ++frame_dynamic_features;
+                        if (new_pt_ids.count(tracked_pt_ids[index]) > 0) {
+                            ++frame_dynamic_new_features;
+                        } else {
+                            ++frame_dynamic_history_features;
+                        }
+                    } else {
+                        static_or_unknown_pts.push_back(tracked_pts[index]);
+                        static_or_unknown_ids.push_back(tracked_pt_ids[index]);
+                        if (class_value == 0) { ++frame_unknown_features; }
+                    }
+                }
+
+                if (dynamic_discard_ids.empty() || static_or_unknown_ids.size() >=
+                        static_cast<size_t>(config_.dynamic_mask_min_remaining_features) ||
+                    !config_.dynamic_mask_fail_open) {
+                    const std::unordered_set<long int> lost_ids(lost_pt_ids.begin(),
+                                                                 lost_pt_ids.end());
+                    for (const long int id : dynamic_discard_ids) {
+                        if (lost_ids.count(id) > 0) {
+                            LOG(FATAL) << "[DynamicMask] dynamic ID also appeared in lost_pt_ids: "
+                                       << id;
+                        }
+                    }
+                    for (const long int id : dynamic_discard_ids) { new_pt_ids.erase(id); }
+                    visual_updater_->DiscardFeaturesWithoutUpdate(dynamic_discard_ids, &state_);
+                    tracked_pts.swap(static_or_unknown_pts);
+                    tracked_pt_ids.swap(static_or_unknown_ids);
+                    dynamic_discarded_features_ += dynamic_discard_ids.size();
+                    dynamic_discarded_new_features_ += frame_dynamic_new_features;
+                    dynamic_discarded_history_features_ += frame_dynamic_history_features;
+                    dynamic_unknown_features_ += frame_unknown_features;
+                } else {
+                    mask_fallback = true;
+                    ++dynamic_mask_fallback_frames_;
+                    frame_dynamic_features = 0;
+                    frame_dynamic_new_features = 0;
+                    frame_dynamic_history_features = 0;
+                    frame_unknown_features = 0;
+                }
+            } else {
+                ++dynamic_mask_missing_frames_;
+            }
+        } else if (config_.enable_dynamic_mask) {
+            ++dynamic_mask_missing_frames_;
+        }
+
         const bool marg_old_state =
             state_.camera_frames.size() >= static_cast<size_t>(config_.sliding_window_size_);
 
@@ -169,11 +320,21 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         std::vector<Eigen::Vector2d> tracked_features;
         std::vector<Eigen::Vector2d> new_features;
         std::vector<Eigen::Vector3d> map_points;
+        const Eigen::Vector3d position_before_visual = state_.wheel_pose.P_G_O;
+        const double yaw_before_visual =
+            std::atan2(state_.wheel_pose.R_G_O(1, 0), state_.wheel_pose.R_G_O(0, 0));
         const bool update_applied = visual_updater_->UpdateState(
             img_ptr->image, marg_old_state, tracked_pts, tracked_pt_ids,
             lost_pt_ids, new_pt_ids, &state_, &tracked_features,
             &new_features, &map_points);
         if (update_applied) { ++visual_update_count_; }
+        const Eigen::Vector3d visual_position_correction =
+            state_.wheel_pose.P_G_O - position_before_visual;
+        const double yaw_after_visual =
+            std::atan2(state_.wheel_pose.R_G_O(1, 0), state_.wheel_pose.R_G_O(0, 0));
+        const double visual_yaw_correction = std::atan2(
+            std::sin(yaw_after_visual - yaw_before_visual),
+            std::cos(yaw_after_visual - yaw_before_visual));
 
         // 4. Keep the camera clone window bounded after measurements are consumed.
         if (marg_old_state) { MargOldestState(&state_); }
@@ -183,11 +344,54 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         }
 
         ++visual_frame_count_;
+        if (config_.enable_frontend_csv && frontend_stats_file_.is_open()) {
+            std::vector<unsigned char> occupied(
+                static_cast<size_t>(config_.feature_grid_cols * config_.feature_grid_rows), 0);
+            for (const Eigen::Vector2d& point : tracked_pts) {
+                if (point.x() < 0. || point.x() >= img_ptr->image.cols ||
+                    point.y() < 0. || point.y() >= img_ptr->image.rows) {
+                    continue;
+                }
+                int grid_x = static_cast<int>(point.x() * config_.feature_grid_cols /
+                                              img_ptr->image.cols);
+                int grid_y = static_cast<int>(point.y() * config_.feature_grid_rows /
+                                              img_ptr->image.rows);
+                occupied[static_cast<size_t>(grid_y * config_.feature_grid_cols + grid_x)] = 1;
+            }
+            size_t occupied_grid_count = 0;
+            for (const unsigned char value : occupied) {
+                occupied_grid_count += value != 0 ? 1 : 0;
+            }
+            const char* mask_status = !config_.enable_dynamic_mask
+                ? "disabled"
+                : (!mask_matched ? "missing" : (mask_fallback ? "fallback" : "matched"));
+            frontend_stats_file_
+                << img_ptr->timestamp << ',' << visual_frame_count_ << ',' << mask_status << ','
+                << (mask_matched ? mask_time_diff_s * 1000. : -1.) << ','
+                << mask_dynamic_pixel_ratio << ',' << tracked_before_mask << ','
+                << tracked_pt_ids.size() << ',' << frame_dynamic_new_features << ','
+                << frame_dynamic_history_features << ',' << frame_unknown_features << ','
+                << lost_pt_ids.size() << ',' << map_points.size() << ','
+                << (update_applied ? 1 : 0) << ',' << visual_position_correction.x() << ','
+                << visual_position_correction.y() << ',' << visual_yaw_correction << ','
+                << occupied_grid_count << '\n';
+            if (visual_frame_count_ % 100 == 0) { frontend_stats_file_.flush(); }
+        }
         if (visual_frame_count_ == 1 || visual_frame_count_ % 100 == 0) {
             std::cout << "[Visual] frame=" << visual_frame_count_
+                      << " tracked_before_mask=" << tracked_before_mask
                       << " tracked=" << tracked_pt_ids.size()
                       << " new=" << new_pt_ids.size()
                       << " lost=" << lost_pt_ids.size()
+                      << " mask="
+                      << (config_.enable_dynamic_mask
+                              ? (mask_matched ? (mask_fallback ? "fallback" : "matched") : "missing")
+                              : "disabled")
+                      << " mask_dt_ms=" << (mask_matched ? mask_time_diff_s * 1000. : -1.)
+                      << " dynamic_discard=" << frame_dynamic_features
+                      << " dynamic_new=" << frame_dynamic_new_features
+                      << " dynamic_history=" << frame_dynamic_history_features
+                      << " unknown_keep=" << frame_unknown_features
                       << " map_points=" << map_points.size()
                       << " window=" << state_.camera_frames.size()
                       << " ekf_updates=" << visual_update_count_

@@ -33,12 +33,20 @@ experiments/**/align/
 experiments/**/aligned/
 experiments/**/plots/
 experiments/**/logs/*.log
+experiments/**/v1mt_input/
+experiments/**/spikes/
+experiments/**/mt_cache/
+experiments/**/*.log
+experiments/**/aligned_*.txt
+experiments/**/*trajectory*.txt
 
 # ============ V1-MT 数据与构建产物（源码保留） ============
 # 输入视频数据 & 脉冲响应结果（动辄几十到几百 MB）
 v1mt/v1mt_wyq/input/
 v1mt/v1mt_wyq/results/
 v1mt/v1mt_wyq/*.dat
+v1mt/v1mt_wyq/*.dat.*
+v1mt/v1mt_wyq/src/不同速度28x8.txt
 
 # V1-MT 编译出来的二进制
 v1mt/v1mt_wyq/v1toCDS1
@@ -50,12 +58,17 @@ v1mt/v1mt_wyq/CMakeFiles/
 v1mt/v1mt_wyq/CMakeCache.txt
 v1mt/v1mt_wyq/Makefile
 v1mt/v1mt_wyq/cmake_install.cmake
+v1mt/v1mt_wyq/make_file/
 
 # 视频素材（几十 MB）
 v1mt/v1mt_wyq/scripts/*.avi
 
 # ============ 工具 / 本地缓存 ============
 .workbuddy/
+temp/
+__pycache__/
+*.py[cod]
+*.mp4
 
 # ============ 编辑器临时文件 ============
 *.swp

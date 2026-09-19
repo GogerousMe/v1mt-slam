@@ -1,6 +1,7 @@
 #pragma once 
 
 #include <iostream>
+#include <fstream>
 #include <memory>
 #include <vector>
 #include <string>
@@ -24,6 +25,7 @@
 #include <StateAugmentor.h>
 #include <StateMarginalizer.h>
 #include <VisualUpdater.h>
+#include <DynamicMaskProvider.h>
 
 namespace WPJ {
 
@@ -36,6 +38,14 @@ public:
         bool enable_visual_update = false;  // 是否启用相机特征约束和视觉EKF更新
         bool enable_plane_update = true;  // 是否启用平面更新，默认为 true
         bool enable_gps_visual = true;  // 是否可视化GPS，默认为 true
+        bool enable_dynamic_mask = false;
+        int dynamic_mask_class_value = 2;
+        int dynamic_mask_min_remaining_features = 40;
+        bool dynamic_mask_fail_open = true;
+        bool enable_frontend_csv = false;
+        std::string frontend_csv = "result/frontend_stats.csv";
+        int feature_grid_cols = 8;
+        int feature_grid_rows = 4;
     };
 
     FilterFusionSystem(const std::string& param_file);  // 构造函数，用于初始化滤波融合系统
@@ -70,6 +80,7 @@ private:
     std::shared_ptr<WPJ::Camera::Camera> camera_;  // 相机对象Frame   
      
     std::unique_ptr<VisualUpdater> visual_updater_;  // 更新器
+    std::unique_ptr<DynamicMaskProvider> dynamic_mask_provider_ = nullptr;
     std::unique_ptr<PlaneUpdater> plane_updater_ = nullptr;  // 平面更新器，默认为空指针
 
     bool initialized_;            // 系统是否初始化
@@ -80,6 +91,14 @@ private:
     static long int kFrameId;  // 帧 ID
     size_t visual_frame_count_ = 0;
     size_t visual_update_count_ = 0;
+    size_t dynamic_mask_matched_frames_ = 0;
+    size_t dynamic_mask_missing_frames_ = 0;
+    size_t dynamic_mask_fallback_frames_ = 0;
+    size_t dynamic_discarded_features_ = 0;
+    size_t dynamic_discarded_new_features_ = 0;
+    size_t dynamic_discarded_history_features_ = 0;
+    size_t dynamic_unknown_features_ = 0;
+    std::ofstream frontend_stats_file_;
 
     // Raw wheel Odometry, just for comparison.
     Eigen::Matrix3d odom_G_R_O_;  // 原始里程计的 G_R_O 变换矩阵
