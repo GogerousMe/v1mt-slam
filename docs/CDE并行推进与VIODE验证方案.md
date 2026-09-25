@@ -274,7 +274,7 @@ urban31优先复查6000–6999帧与8000–9579帧，并选择一个明显改善
 
 ## 9. E1工具实现记录（2026-09-16）
 
-本轮已经完成代码实现，等待服务器编译和数据回归：
+本轮已经完成代码实现和服务器数据回归：
 
 - `scripts/evaluate_trajectory.py`保留旧版相邻样本RPE，并新增1/5/10秒、10/50/100米的SE(2) RPE与相对航向误差。
 - 评测结果可写入指定目录，包括`evaluation_metrics.json`、`rpe_pairs.csv`、`segment_metrics.csv`和对齐轨迹。
@@ -291,4 +291,15 @@ diagnostics.feature_grid_cols: 8
 diagnostics.feature_grid_rows: 4
 ```
 
-服务器验证时，应先保持Mask配置不变，只打开诊断CSV；分别重跑B和C0，确保轨迹指标与打开诊断前基本一致，再开展相关性分析。
+服务器验证已经确认：B和C0诊断轨迹分别与原轨迹哈希完全一致，因此CSV记录没有改变SLAM行为。新版评测显示C0的ATE RMSE相对B下降18.12%，但1/5/10秒与10/50/100米RPE总体接近，绝对航向略差，说明当前收益主要体现在长期轨迹形状，而不是稳定的局部精度提升。
+
+已经增加`scripts/analyze_frontend_diagnostics.py`，用于输出总体对比、分段前端统计和分段多尺度RPE。首轮诊断确定：
+
+- 4000–4999帧是局部RPE明显改善的正向对照。
+- 3000–3999帧是最明显的局部退化区间。
+- 5000–6999帧表现为全局ATE受益但局部RPE和视觉修正变差。
+- 8000帧以后全局ATE恶化并不对应同等程度的局部RPE恶化，包含此前累计状态和整段对齐影响。
+- C0平均保留特征减少10.66%，网格覆盖只减少1.33%，但视觉位置修正RMSE增加21.61%。
+- 诊断CSV时间戳精度问题已修复；已完成数据仍可通过`frame_index`可靠对齐。
+
+详细结论见`experiments/stage_e_evaluation/urban31/e1_diagnostic_comparison/README.md`。至此E1基础工具与首轮诊断完成，下一步并行推进D1和VIODE C1。

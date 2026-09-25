@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <assert.h>
 #include <cmath>
+#include <iomanip>
 #include <unordered_set>
 #include <glog/logging.h>
 
@@ -62,6 +63,7 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
                        << config_.frontend_csv;
             config_.enable_frontend_csv = false;
         } else {
+            frontend_stats_file_ << std::setprecision(17);
             frontend_stats_file_
                 << "timestamp,frame_index,mask_status,mask_time_diff_ms,"
                 << "mask_dynamic_pixel_ratio,features_before,features_after,"

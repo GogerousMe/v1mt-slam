@@ -1,0 +1,95 @@
+估计轨迹 9578 点 | 真值 96994 点
+时间交叠且通过0.050s容差：估计 9340 点，拒绝 219 点
+
+===== ATE（整段SE(2)对齐后的位置误差） =====
+  RMSE : 89.068 m
+  均值 : 81.008 m
+  最大 : 168.431 m
+
+===== 航向误差（整段对齐后） =====
+  RMSE : 44.901 deg
+  均值 : -28.465 deg
+  最大 : 132.369 deg
+
+===== 旧版相邻样本RPE（仅用于历史对照） =====
+  RMSE : 0.683 m
+  均值 : 0.292 m
+
+===== SE(2) RPE：固定时间 1s =====
+平移误差
+  配对 : 9319
+  RMSE : 10.801 m
+  均值 : 7.846 m
+  最大 : 31.615 m
+相对航向误差
+  配对 : 9319
+  RMSE : 8.065 deg
+  均值 : -0.048 deg
+  最大 : 171.331 deg
+
+===== SE(2) RPE：固定时间 5s =====
+平移误差
+  配对 : 9254
+  RMSE : 52.483 m
+  均值 : 37.779 m
+  最大 : 130.525 m
+相对航向误差
+  配对 : 9254
+  RMSE : 16.153 deg
+  均值 : -0.294 deg
+  最大 : 170.318 deg
+
+===== SE(2) RPE：固定时间 10s =====
+平移误差
+  配对 : 9155
+  RMSE : 103.621 m
+  均值 : 74.424 m
+  最大 : 252.673 m
+相对航向误差
+  配对 : 9155
+  RMSE : 20.428 deg
+  均值 : -0.464 deg
+  最大 : 174.866 deg
+
+===== SE(2) RPE：固定真值路程 10m =====
+平移误差
+  配对 : 9333
+  RMSE : 8.613 m
+  均值 : 6.915 m
+  最大 : 26.911 m
+相对航向误差
+  配对 : 9333
+  RMSE : 11.285 deg
+  均值 : 0.323 deg
+  最大 : 169.581 deg
+
+===== SE(2) RPE：固定真值路程 50m =====
+平移误差
+  配对 : 9305
+  RMSE : 38.461 m
+  均值 : 30.635 m
+  最大 : 91.712 m
+相对航向误差
+  配对 : 9305
+  RMSE : 19.384 deg
+  均值 : 1.462 deg
+  最大 : 170.249 deg
+
+===== SE(2) RPE：固定真值路程 100m =====
+平移误差
+  配对 : 9267
+  RMSE : 74.355 m
+  均值 : 58.433 m
+  最大 : 183.870 m
+相对航向误差
+  配对 : 9267
+  RMSE : 24.820 deg
+  均值 : 3.298 deg
+  最大 : 171.905 deg
+
+已保存：
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_c0_direction_v1/evaluation_v2/aligned_est.txt
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_c0_direction_v1/evaluation_v2/aligned_gt.txt
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_c0_direction_v1/evaluation_v2/evaluation_metrics.json
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_c0_direction_v1/evaluation_v2/segment_metrics.csv
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_c0_direction_v1/evaluation_v2/rpe_pairs.csv

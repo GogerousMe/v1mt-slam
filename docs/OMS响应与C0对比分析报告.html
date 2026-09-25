@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B0、C0与OMS对比分析</title>
+  <style>
+    :root {
+      --paper:#f8f5ed; --card:#fffdf8; --ink:#263139; --muted:#697177;
+      --line:#ddd5c7; --c0:#3f7562; --oms:#bd604d; --amber:#b88632;
+      --blue:#4c718c; --soft-red:#f5e7e2; --soft-green:#e8f0ea;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;line-height:1.65}
+    .page{width:min(1100px,calc(100% - 38px));margin:0 auto}
+    header{padding:68px 0 40px;border-bottom:1px solid var(--line)}
+    .kicker{color:var(--oms);font-size:13px;font-weight:700;letter-spacing:.14em}
+    h1,h2{font-family:Georgia,"Songti SC",serif;font-weight:500}
+    h1{margin:8px 0 14px;font-size:clamp(38px,7vw,66px);line-height:1.08}
+    h2{margin:0 0 22px;font-size:30px} h3{margin:0 0 8px;font-size:16px}
+    p{margin:8px 0 14px}.lead{max-width:790px;color:var(--muted);font-size:18px}
+    nav{position:sticky;top:0;z-index:4;background:rgba(248,245,237,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+    nav .page{display:flex;gap:23px;overflow:auto;padding:11px 0;white-space:nowrap}
+    nav a,a{color:var(--c0);text-decoration:none}nav a{color:var(--muted);font-size:14px}nav a:hover{color:var(--oms)}
+    section{padding:52px 0 2px;scroll-margin-top:50px}
+    .verdict{margin-top:25px;padding:22px 24px;border-left:4px solid var(--oms);background:var(--soft-red)}
+    .verdict strong{display:block;margin-bottom:6px;font-size:19px}
+    .grid{display:grid;gap:17px}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .card{padding:19px 20px;border:1px solid var(--line);background:rgba(255,253,248,.72)}
+    .card p,.muted,.card li{color:var(--muted);font-size:14px}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--card)}
+    .metric{padding:18px;border-right:1px solid var(--line)}.metric:last-child{border-right:0}
+    .metric b{display:block;font-family:Georgia,serif;font-size:28px;font-weight:500}.metric span{color:var(--muted);font-size:12px}
+    .bad{color:var(--oms)}.good{color:var(--c0)}.warn{color:var(--amber)}
+    table{width:100%;border-collapse:collapse;border-top:2px solid var(--ink)}
+    th,td{padding:12px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{font-size:13px}td{color:var(--muted);font-size:14px}.em{color:var(--ink);font-weight:700}
+    .bars{display:grid;gap:14px}.bar-row{display:grid;grid-template-columns:155px 1fr 92px;gap:12px;align-items:center;font-size:13px}
+    .track{height:13px;background:#e8e2d7;overflow:hidden}.fill{height:100%;width:var(--w);background:var(--c0)}.fill.oms{background:var(--oms)}
+    .stack{display:flex;height:22px;overflow:hidden;background:#ddd}.unknown{background:#979b9c}.static{background:var(--c0)}.dynamic{background:var(--oms)}
+    .legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:13px}.dot{display:inline-block;width:10px;height:10px;margin-right:6px}
+    .chain{display:flex;align-items:stretch;gap:8px;overflow:auto}.node{min-width:135px;padding:14px;border-top:2px solid var(--ink);background:var(--card);font-size:13px}.arrow{align-self:center;color:var(--oms)}
+    .evidence{display:grid;grid-template-columns:105px 1fr;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+    .tag{height:max-content;padding:4px 8px;border:1px solid var(--line);text-align:center;font-size:12px}.confirmed{color:var(--c0);border-color:var(--c0)}.likely{color:var(--amber);border-color:var(--amber)}
+    .placeholder{padding:36px 24px;border:1px dashed #bcb3a4;background:rgba(255,255,255,.24);text-align:center;color:var(--muted)}
+    figure{margin:0}figure img,video{display:block;width:100%;border:1px solid var(--line);background:#161616}figcaption{padding-top:8px;color:var(--muted);font-size:13px}
+    .steps{counter-reset:step;display:grid;gap:12px}.step{position:relative;padding:18px 18px 18px 62px;border:1px solid var(--line);background:var(--card)}
+    .step:before{counter-increment:step;content:counter(step);position:absolute;left:19px;top:17px;width:27px;height:27px;border:1px solid var(--oms);border-radius:50%;color:var(--oms);text-align:center;line-height:25px}
+    code{padding:2px 5px;background:#eee9df;font-family:Consolas,monospace;font-size:13px}
+    .notice{padding:18px 20px;border-left:4px solid var(--amber);background:#f4ecda}.notice p{margin:0;color:#765b28;font-size:14px}
+    footer{margin-top:70px;padding:26px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    @media(max-width:780px){.grid-2,.grid-3,.metrics{grid-template-columns:1fr}.metric{border-right:0;border-bottom:1px solid var(--line)}.metric:last-child{border-bottom:0}.bar-row{grid-template-columns:120px 1fr 70px}.chain{display:grid}.arrow{display:none}th,td{padding:9px 6px;font-size:12px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="page">
+      <div class="kicker">NEUROMORPHIC SLAM · B0 / C0 / OMS</div>
+      <h1>B0、C0与OMS对比</h1>
+      <p class="lead">KAIST urban31完整序列。以无动态Mask的B0为系统基线，比较原始C0与“RGB转事件 → ON/OFF → OMS → V1–MT”方案的响应、Mask和SLAM结果。</p>
+      <div class="verdict"><strong>当前结论：原始C0有效，事件+OMS版本尚未带来性能提升。</strong>C0将B0的ATE RMSE从108.776 m降至89.068 m；事件+OMS响应覆盖不足，ATE升至123.928 m，不仅差于C0，也比B0恶化13.9%。</div>
+    </div>
+  </header>
+
+  <nav><div class="page"><a href="#setup">实验控制</a><a href="#response">MT响应</a><a href="#mask">Mask</a><a href="#slam">SLAM</a><a href="#visual">可视化</a><a href="#cause">原因</a><a href="#next">下一步</a></div></nav>
+
+  <main class="page">
+    <section id="setup">
+      <h2>实验控制</h2>
+      <div class="chain">
+        <div class="node">同一 urban31<br>9,580帧</div><div class="arrow">→</div>
+        <div class="node">B0<br>不使用Mask</div><div class="arrow">/</div>
+        <div class="node">C0 / OMS<br>仅替换MT来源</div><div class="arrow">→</div>
+        <div class="node">相同轮速/IMU<br>相机自运动</div><div class="arrow">→</div>
+        <div class="node">相同C0<br>残差与阈值</div><div class="arrow">→</div>
+        <div class="node">相同SLAM<br>前端配置</div>
+      </div>
+      <div class="grid grid-3" style="margin-top:18px">
+        <div class="card"><h3>帧与格式</h3><p>两组均为9,580行，每行80×80×8；新版索引检查为9,580帧全部有效。</p></div>
+        <div class="card"><h3>Mask同步</h3><p>9,578个视觉帧全部匹配；missing和fallback均为0。</p></div>
+        <div class="card"><h3>数值运行</h3><p>系统正常初始化，未发现Mask加载失败或SLAM数值崩溃。</p></div>
+      </div>
+    </section>
+
+    <section id="response">
+      <h2>MT响应发生了什么变化</h2>
+      <div class="metrics">
+        <div class="metric"><b class="bad">−61.4%</b><span>active pixel ratio</span></div>
+        <div class="metric"><b class="bad">−27.6%</b><span>每帧 spike 数</span></div>
+        <div class="metric"><b class="warn">+96.6%</b><span>活跃位置平均强度</span></div>
+        <div class="metric"><b>≈不变</b><span>方向置信度 0.791→0.784</span></div>
+      </div>
+      <div class="grid grid-2" style="margin-top:22px">
+        <div class="card">
+          <h3>响应覆盖率</h3>
+          <div class="bars">
+            <div class="bar-row"><span>C0 active</span><div class="track"><div class="fill" style="--w:100%"></div></div><b>11.286%</b></div>
+            <div class="bar-row"><span>事件+OMS active</span><div class="track"><div class="fill oms" style="--w:38.63%"></div></div><b>4.360%</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>活跃位置强度</h3>
+          <div class="bars">
+            <div class="bar-row"><span>C0</span><div class="track"><div class="fill" style="--w:50.86%"></div></div><b>12.232</b></div>
+            <div class="bar-row"><span>事件+OMS</span><div class="track"><div class="fill oms" style="--w:100%"></div></div><b>24.052</b></div>
+          </div>
+        </div>
+      </div>
+      <p class="muted">这不是“所有响应都变弱”，而是响应空间显著收缩。剩余位置更强，因此单看最大值或独立归一化热力图会掩盖问题。</p>
+      <table>
+        <thead><tr><th>指标</th><th>C0</th><th>事件+OMS</th><th>解释</th></tr></thead>
+        <tbody>
+          <tr><td>平均 spike/frame</td><td>10,034.772</td><td>7,263.041</td><td>总量下降27.6%</td></tr>
+          <tr><td>平均 active ratio</td><td>11.2861%</td><td>4.3597%</td><td class="em">主要变化：覆盖下降61.4%</td></tr>
+          <tr><td>平均 active 强度</td><td>12.232</td><td>24.052</td><td>能量集中到少量位置</td></tr>
+          <tr><td>平均方向置信度</td><td>0.791</td><td>0.784</td><td>方向编码没有整体崩溃</td></tr>
+          <tr><td>零响应帧</td><td>0</td><td>1</td><td>不足以单独解释整段退化</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="mask">
+      <h2>响应稀疏如何传递到Mask</h2>
+      <div class="card">
+        <h3>C0 Mask类别</h3>
+        <div class="stack"><div class="unknown" style="width:85.12%"></div><div class="static" style="width:7.35%"></div><div class="dynamic" style="width:7.53%"></div></div>
+        <h3 style="margin-top:18px">事件+OMS Mask类别</h3>
+        <div class="stack"><div class="unknown" style="width:94.56%"></div><div class="static" style="width:2.14%"></div><div class="dynamic" style="width:3.30%"></div></div>
+        <div class="legend"><span><i class="dot unknown"></i>UNKNOWN</span><span><i class="dot static"></i>STATIC</span><span><i class="dot dynamic"></i>DYNAMIC</span></div>
+      </div>
+      <div class="grid grid-3" style="margin-top:18px">
+        <div class="card"><h3>UNKNOWN</h3><p><span class="bad em">85.12% → 94.56%</span><br>大量位置没有足够的MT强度或置信度参与残差分类。</p></div>
+        <div class="card"><h3>DYNAMIC</h3><p><span class="bad em">7.53% → 3.30%</span><br>动态候选覆盖缩小约56%，更容易漏掉目标内部和弱运动边缘。</p></div>
+        <div class="card"><h3>动态特征删除</h3><p><span class="bad em">136,785 → 47,621</span><br>前端实际删除量下降65.2%，更多可疑特征重新进入EKF。</p></div>
+      </div>
+      <table style="margin-top:22px">
+        <thead><tr><th>前端指标</th><th>C0</th><th>事件+OMS</th><th>变化</th></tr></thead>
+        <tbody>
+          <tr><td>动态特征删除总数</td><td>136,785</td><td>47,621</td><td class="bad">−65.2%</td></tr>
+          <tr><td>新特征删除</td><td>98,867</td><td>29,313</td><td class="bad">−70.4%</td></tr>
+          <tr><td>历史轨迹删除</td><td>37,918</td><td>18,308</td><td class="bad">−51.7%</td></tr>
+          <tr><td>视觉EKF更新</td><td>7,051</td><td>7,129</td><td>+1.1%，更新次数并未减少</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="slam">
+      <h2>最终SLAM结果</h2>
+      <div class="metrics">
+        <div class="metric"><b>108.776 m</b><span>B0 ATE RMSE</span></div>
+        <div class="metric"><b class="good">89.068 m</b><span>C0 ATE RMSE</span></div>
+        <div class="metric"><b class="bad">123.928 m</b><span>事件+OMS ATE RMSE</span></div>
+        <div class="metric"><b class="bad">+13.9%</b><span>OMS相对B0恶化</span></div>
+      </div>
+      <table style="margin-top:22px">
+        <thead><tr><th>指标</th><th>B0：无Mask</th><th>C0：原始MT</th><th>事件+OMS</th><th>判断</th></tr></thead>
+        <tbody>
+          <tr><td>ATE RMSE</td><td>108.776 m</td><td>89.068 m</td><td>123.928 m</td><td><span class="good">C0改善18.1%</span>；<span class="bad">OMS比B0差13.9%</span></td></tr>
+          <tr><td>ATE mean / max</td><td>100.766 / 240.126 m</td><td>81.008 / 168.431 m</td><td>113.126 / 224.395 m</td><td>C0全局位置最好</td></tr>
+          <tr><td>绝对航向RMSE</td><td>43.971°</td><td>44.901°</td><td>43.454°</td><td>OMS航向最好，但差距较小</td></tr>
+          <tr><td>相邻帧RPE</td><td>0.573 m</td><td>0.683 m</td><td>0.630 m</td><td>B0局部平移最小</td></tr>
+          <tr><td>1秒RPE</td><td>10.742 m</td><td>10.801 m</td><td>10.774 m</td><td>三组基本一致</td></tr>
+          <tr><td>5秒RPE</td><td>52.653 m</td><td>52.483 m</td><td>52.547 m</td><td>三组基本一致</td></tr>
+          <tr><td>10秒RPE</td><td>104.026 m</td><td>103.621 m</td><td>103.751 m</td><td>三组基本一致</td></tr>
+          <tr><td>10 / 50 / 100米RPE</td><td>8.417 / 38.190 / 74.229 m</td><td>8.613 / 38.461 / 74.355 m</td><td>8.567 / 38.208 / 73.929 m</td><td>差异很小，不能解释ATE差距</td></tr>
+        </tbody>
+      </table>
+      <div class="verdict"><strong>如何理解三组结果</strong>B0说明“不做动态过滤”时的系统水平；C0证明适量动态过滤确实改善了全局位置；事件+OMS没有造成每一步都明显更抖，但覆盖不足后，持续偏差没有得到同样有效的视觉约束，长期积分形成更大的ATE。因此不能用航向或局部RPE的小幅改善替代全局结论。</div>
+    </section>
+
+    <section id="visual">
+      <h2>响应与Mask可视化</h2>
+      <div class="grid grid-2">
+        <div class="card"><h3>统一色标</h3><p>C0和OMS强度图必须共享色标，避免各自归一化后看起来同样充满响应。</p></div>
+        <div class="card"><h3>同帧对齐</h3><p>每张面板同时显示原图、两组强度、方向、active support、Mask及差异。</p></div>
+      </div>
+      <figure style="margin-top:20px">
+        <img src="../experiments/stage_c_mask/urban31/c0_vs_oms_visual/sequence_metrics.png" alt="C0与OMS序列指标图" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <div class="placeholder" style="display:none">服务器生成 <code>sequence_metrics.png</code> 后，将对比目录同步到 experiments/stage_c_mask/urban31/c0_vs_oms_visual/，此处会自动显示。</div>
+        <figcaption>整段趋势：active ratio、spike/frame、活跃点强度和动态Mask比例。</figcaption>
+      </figure>
+      <div class="placeholder" style="margin-top:18px">逐帧3×3面板与视频由 <a href="../scripts/m0/visualize_c0_oms_comparison.py">visualize_c0_oms_comparison.py</a> 生成。当前报告不伪造尚未同步到本地的图像结果。</div>
+    </section>
+
+    <section id="cause">
+      <h2>原因判断</h2>
+      <div class="grid grid-2" style="margin-bottom:22px">
+        <div class="card"><h3>静态纹理不是纯干扰</h3><p>C0需要观察静态背景的运动方向，再与轮速/IMU预测方向比较。建筑、路面和路灯的纹理既是SLAM定位特征，也是判断“哪些运动可由自车解释”的参照。</p></div>
+        <div class="card"><h3>DVS/OMS也不是动态物体分类器</h3><p>DVS检测亮度变化；自车运动同样会让静态背景产生大量事件。OMS强调局部相对变化，但并不天然知道事件来自汽车、行人还是相机自身运动。</p></div>
+      </div>
+      <div class="verdict" style="margin:0 0 20px"><strong>关键区别：显著性更强，不等于动态过滤更好。</strong>动态特征过滤更看重Recall：必须覆盖目标上可能被KLT选中的大部分特征。OMS可能提高少量边缘的显著性或Precision，但如果只留下轮廓碎片，目标内部和弱边缘上的动态特征仍会进入EKF。</div>
+      <div class="evidence"><div class="tag confirmed">已经确认</div><div><b>几何门控不是主因。</b><br><span class="muted">取消最小平移门限后，invalid_geometry由233降为0，但Dynamic ratio仅由3.295%增至3.338%；旋转和FOE消融影响更小。</span></div></div>
+      <div class="evidence"><div class="tag confirmed">已经确认</div><div><b>问题发生在SLAM之前。</b><br><span class="muted">Mask全部按时间命中，系统正常运行；但MT覆盖、动态像素和特征删除依次下降。</span></div></div>
+      <div class="evidence"><div class="tag likely">高度可能</div><div><b>RGB转事件造成第一次稀疏化。</b><br><span class="muted">事件仅保留亮度变化边缘，大面积纹理和目标内部不再直接进入V1–MT。</span></div></div>
+      <div class="evidence"><div class="tag likely">高度可能</div><div><b>OMS pre-gate造成第二次稀疏化。</b><br><span class="muted">默认 <code>omsThreshold=0.8</code>，非OMS区域仅保留 <code>backgroundKeep=0.1</code>；随后V1能量计算会进一步压低这些位置。</span></div></div>
+      <div class="evidence"><div class="tag likely">代码风险</div><div><b>OMS时间常数的单位可能错误。</b><br><span class="muted">当前实现为 <code>alpha=exp(-1/tau)</code>，tau=0.02时alpha约1.93×10⁻²²，几乎不保留跨帧记忆；应结合实际dt验证 <code>exp(-dt/tau)</code>。</span></div></div>
+      <div class="evidence"><div class="tag likely">待消融</div><div><b>ON−OFF可能发生抵消。</b><br><span class="muted">OMS Mask已合并ON和OFF，但进入V1的是带符号事件表面；相邻极性可能削弱连续运动区域。</span></div></div>
+
+      <h3 style="margin-top:30px">更合适的融合位置</h3>
+      <div class="grid grid-2">
+        <div class="card" style="border-top:3px solid var(--oms)"><h3>当前：前置抑制</h3><p>事件 → OMS强门控 → 稀疏输入 → V1–MT → 自运动残差。OMS未选中的背景和目标内部在进入MT前已经被压低，后续算法无法恢复。</p></div>
+        <div class="card" style="border-top:3px solid var(--c0)"><h3>建议：双支路后融合</h3><p>RGB/V1–MT保留背景运动与方向残差；DVS/OMS单独提供动态显著性。两者在残差概率或Mask层融合，再做时间传播和区域扩张。</p></div>
+      </div>
+      <p class="muted">这样既保留静态背景作为自运动参照，又能利用OMS提高动态边缘的权重。OMS应先作为补充证据，而不是立即替换原始V1–MT输入。</p>
+
+      <h3 style="margin-top:30px">几何门控消融</h3>
+      <table>
+        <thead><tr><th>实验</th><th>范围</th><th>Dynamic ratio</th><th>结论</th></tr></thead>
+        <tbody>
+          <tr><td>原始事件+OMS</td><td>完整序列</td><td>3.295%</td><td>当前正式结果</td></tr>
+          <tr><td>取消最小平移门限</td><td>完整序列</td><td>3.338%</td><td>仅相对增加1.3%</td></tr>
+          <tr><td>取消旋转门控</td><td>前1000帧</td><td>2.448%</td><td>相对baseline 2.438%几乎不变</td></tr>
+          <tr><td>取消FOE门控</td><td>前1000帧</td><td>2.446%</td><td>几乎不变</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="next">
+      <h2>下一步怎么做</h2>
+      <div class="notice"><p><b>先固定数据来源。</b>本地归档的 <code>spk_MT1CDS.dat.###</code> 尾部时长为125183 ms，而正式实验记录中的处理文件为478949 ms。生成对比图前必须确认哪一个DAT对应当前OMS Mask和123.928 m轨迹，并保存命令、参数与哈希。</p></div>
+      <div class="steps" style="margin-top:18px">
+        <div class="step"><b>生成同帧可视化。</b><br><span class="muted">先比较0–999帧，再选择覆盖差异最大的片段；查看响应丢失发生在目标内部、边缘还是背景。</span></div>
+        <div class="step"><b>分离“事件”和“OMS”。</b><br><span class="muted">依次运行：事件+OMS off、事件+mask-only、pre-gate且bgKeep=1.0/0.5/0.25/0.1。</span></div>
+        <div class="step"><b>修正时间记忆。</b><br><span class="muted">明确tau单位并记录实际alpha；比较当前实现与基于dt的衰减，观察active覆盖和Mask连续性。</span></div>
+        <div class="step"><b>检查极性输入。</b><br><span class="muted">比较ON−OFF、ON+OFF及ON/OFF独立通道，确定是否存在极性抵消。</span></div>
+        <div class="step"><b>只在短片段筛选参数。</b><br><span class="muted">记录事件覆盖→OMS覆盖→门控后覆盖→V1覆盖→MT覆盖→Mask比例，定位响应在哪一层骤降。</span></div>
+        <div class="step"><b>通过门槛后再跑完整SLAM。</b><br><span class="muted">避免每次调整都重跑9,580帧与SLAM；先完成响应层和Mask层验收。</span></div>
+      </div>
+
+      <h3 style="margin-top:30px">建议验收门槛</h3>
+      <table>
+        <thead><tr><th>层级</th><th>最低要求</th><th>意义</th></tr></thead>
+        <tbody>
+          <tr><td>MT响应</td><td>active ratio建议至少恢复到C0的70%，约7.9%；方向置信度不低于0.75</td><td>先恢复足够空间覆盖</td></tr>
+          <tr><td>Mask</td><td>UNKNOWN明显低于当前94.56%；连续目标区域不只剩零散边缘</td><td>避免靠放宽几何阈值制造动态像素</td></tr>
+          <tr><td>真值验证</td><td>在VIODE或人工标注KAIST片段上报告Precision、Recall、F1、IoU</td><td>确认新增覆盖不是背景误报</td></tr>
+          <tr><td>SLAM</td><td>ATE至少不高于C0的89.068 m，同时检查航向与多尺度RPE</td><td>满足最终系统目标</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer><div class="page">visual-wheel-imu-PJ · KAIST urban31 · B0 / C0 / Event+OMS comparison · 2026-09-22</div></footer>
+</body>
+</html>

@@ -1,11 +1,22 @@
 # 实验数据目录
 
+当前实验总表：[`registry.csv`](registry.csv)
+
+实验规范：[`../docs/实验管理规范.md`](../docs/实验管理规范.md)
+
+旧目录映射：[`MIGRATION.md`](MIGRATION.md)
+
+> 从2026-09-25后的新实验开始，采用 `experiments/runs/<run_id>/` 单次实验目录。下面的stage目录是历史结构，暂不移动以保持已有链接有效。
+
 本目录用于保存各阶段可复现的实验结果。不要用新的运行结果覆盖旧目录；每次实验建立独立的 `run_YYYYMMDD_HHMM_<tag>` 目录。
 
 ## 目录约定
 
 ```text
 experiments/
+├── registry.csv            # 全部实验的机器可读总表
+├── templates/              # 新实验manifest和README模板
+├── runs/                   # 新实验：每次完整运行一个目录
 ├── stage_a_baseline/       # 无 V1-MT：轮速+IMU、视觉融合基线
 ├── stage_b_m0_gate/        # MT观测、自运动补偿和残差闸门
 ├── stage_c_masks/          # 完整动态概率和Mask
@@ -36,4 +47,6 @@ run_xxx/
 5. A/B/C/D 对比必须使用相同数据范围、标定、EKF和RANSAC参数。
 6. CARLsim 使用固定随机种子；不能固定时运行多次并记录种子。
 7. 大型数据、图像序列和二进制响应默认不提交 Git；是否纳入版本控制由后续 `.gitignore` 策略决定。
-
+8. `pipeline_stage`、`method_id`和`run_id`不得混用；正式无Mask视觉基线统一叫B0。
+9. 新实验不得覆盖旧目录，且同一次实验的MT、Mask、轨迹和评测必须归入同一run。
+10. HTML/PPT不是数值源；正式结果从manifest、metrics JSON和diagnostics CSV生成。

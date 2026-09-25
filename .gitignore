@@ -39,6 +39,15 @@ experiments/**/mt_cache/
 experiments/**/*.log
 experiments/**/aligned_*.txt
 experiments/**/*trajectory*.txt
+experiments/**/rpe_pairs.csv
+
+# MT原始响应与Mask原文件保留在实验存储中，不进入Git；元数据、manifest和指标仍提交
+experiments/**/*.dat
+experiments/**/*.dat.*
+experiments/**/spk_MT*.txt
+experiments/**/mt_response*.txt
+experiments/**/masks/
+experiments/**/*.npz
 
 # ============ V1-MT 数据与构建产物（源码保留） ============
 # 输入视频数据 & 脉冲响应结果（动辄几十到几百 MB）

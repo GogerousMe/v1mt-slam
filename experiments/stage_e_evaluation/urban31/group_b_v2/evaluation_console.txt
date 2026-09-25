@@ -1,0 +1,95 @@
+估计轨迹 9578 点 | 真值 96994 点
+时间交叠且通过0.050s容差：估计 9340 点，拒绝 219 点
+
+===== ATE（整段SE(2)对齐后的位置误差） =====
+  RMSE : 108.776 m
+  均值 : 100.766 m
+  最大 : 240.126 m
+
+===== 航向误差（整段对齐后） =====
+  RMSE : 43.971 deg
+  均值 : -25.606 deg
+  最大 : 130.182 deg
+
+===== 旧版相邻样本RPE（仅用于历史对照） =====
+  RMSE : 0.573 m
+  均值 : 0.287 m
+
+===== SE(2) RPE：固定时间 1s =====
+平移误差
+  配对 : 9319
+  RMSE : 10.742 m
+  均值 : 7.766 m
+  最大 : 31.284 m
+相对航向误差
+  配对 : 9319
+  RMSE : 8.051 deg
+  均值 : -0.061 deg
+  最大 : 171.266 deg
+
+===== SE(2) RPE：固定时间 5s =====
+平移误差
+  配对 : 9254
+  RMSE : 52.653 m
+  均值 : 37.806 m
+  最大 : 127.456 m
+相对航向误差
+  配对 : 9254
+  RMSE : 16.109 deg
+  均值 : -0.357 deg
+  最大 : 170.091 deg
+
+===== SE(2) RPE：固定时间 10s =====
+平移误差
+  配对 : 9155
+  RMSE : 104.026 m
+  均值 : 74.534 m
+  最大 : 249.637 m
+相对航向误差
+  配对 : 9155
+  RMSE : 20.414 deg
+  均值 : -0.596 deg
+  最大 : 174.460 deg
+
+===== SE(2) RPE：固定真值路程 10m =====
+平移误差
+  配对 : 9333
+  RMSE : 8.417 m
+  均值 : 6.739 m
+  最大 : 29.489 m
+相对航向误差
+  配对 : 9333
+  RMSE : 11.258 deg
+  均值 : 0.313 deg
+  最大 : 169.571 deg
+
+===== SE(2) RPE：固定真值路程 50m =====
+平移误差
+  配对 : 9305
+  RMSE : 38.190 m
+  均值 : 29.922 m
+  最大 : 94.931 m
+相对航向误差
+  配对 : 9305
+  RMSE : 19.350 deg
+  均值 : 1.398 deg
+  最大 : 170.131 deg
+
+===== SE(2) RPE：固定真值路程 100m =====
+平移误差
+  配对 : 9267
+  RMSE : 74.229 m
+  均值 : 57.923 m
+  最大 : 184.762 m
+相对航向误差
+  配对 : 9267
+  RMSE : 24.812 deg
+  均值 : 3.160 deg
+  最大 : 171.589 deg
+
+已保存：
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_b_v2/aligned_est.txt
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_b_v2/aligned_gt.txt
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_b_v2/evaluation_metrics.json
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_b_v2/segment_metrics.csv
+  /home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_e_evaluation/urban31/group_b_v2/rpe_pairs.csv

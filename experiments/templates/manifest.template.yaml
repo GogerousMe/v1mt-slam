@@ -1,0 +1,94 @@
+schema: experiment_manifest_v1
+
+identity:
+  run_id: YYYYMMDD_HHMM__dataset-sequence__method-id__variant__r01
+  method_id: C1
+  pipeline_stage: P2_mask
+  status: planned
+  parent_run_id: null
+  created_at: YYYY-MM-DDTHH:MM:SS+08:00
+  operator: unknown
+  host: unknown
+
+design:
+  hypothesis: ""
+  changed_factors: []
+  controlled_factors: []
+  acceptance_criteria: []
+
+dataset:
+  name: ""
+  sequence: ""
+  root_on_server: ""
+  frame_start: null
+  frame_end_inclusive: null
+  timestamp_start_ns: null
+  timestamp_end_ns: null
+  ground_truth_available: false
+  ground_truth_path: null
+  ground_truth_sha256: null
+
+code:
+  git_commit: unknown
+  worktree_clean: null
+  git_diff_file: null
+  build_type: unknown
+
+environment:
+  os: unknown
+  compiler: unknown
+  python: unknown
+  opencv: unknown
+  ceres: unknown
+  cuda: unknown
+  carlsim: unknown
+  random_seed: unknown
+
+inputs: []
+
+intermediate_artifacts:
+  mt_response:
+    type: null                 # dense_txt or carlsim_dat
+    path: null
+    frame_count: null
+    shape_direction_y_x: [8, 80, 80]
+    layout: direction_y_x
+    frame_duration_ms: null
+    source_frame_manifest: null
+    parameters: {}
+    size_bytes: null
+    sha256: null
+  dynamic_mask:
+    path: null                 # 原始Mask目录；无Mask实验保持null
+    manifest: null
+    frame_count: null
+    class_encoding: {UNKNOWN: 0, STATIC: 1, DYNAMIC: 2}
+    source_mt_sha256: null
+    parameters: {}
+    sha256_manifest: null
+
+commands:
+  build_file: commands/build.sh
+  run_file: commands/run.sh
+  evaluate_file: commands/evaluate.sh
+
+artifacts:
+  config_dir: config
+  logs_dir: logs
+  raw_dir: raw
+  intermediate_dir: intermediate
+  diagnostics_dir: diagnostics
+  metrics_dir: metrics
+  plots_dir: plots
+
+evaluation:
+  evaluator_schema: trajectory_evaluation_v2
+  alignment: SE2_no_scale
+  max_time_diff_s: 0.05
+  mask_ground_truth_available: false
+
+result:
+  integrity_passed: false
+  acceptance_passed: false
+  conclusion: ""
+  limitations: []
