@@ -1,0 +1,14 @@
+{
+  "schema": "c3_spatiotemporal_filter_run_v1",
+  "c0_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/clips/dev_first1000_slam_masks/mask_manifest.csv",
+  "raw_c3_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260925_0030__kaist-urban31__c3__supplement-w050-first1000__r01/mask_manifest.csv",
+  "frame_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/frame_manifest.csv",
+  "mode": "expansion_persistent",
+  "start_frame": 0,
+  "end_frame_inclusive": 999,
+  "spatial_radius": 2,
+  "min_new_component_area": 4,
+  "temporal_window": 3,
+  "temporal_min_hits": 2,
+  "temporal_radius": 2
+}

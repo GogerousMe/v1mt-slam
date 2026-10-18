@@ -112,6 +112,16 @@ void LoadParam(const std::string& param_file, Parameter* params) {
     if (!mask_manifest_node.empty()) {
         mask_manifest_node >> params->dynamic_mask.manifest;
     }
+    const cv::FileNode reference_manifest_node =
+        cv_params["dynamic_mask.reference_manifest"];
+    if (!reference_manifest_node.empty()) {
+        reference_manifest_node >> params->dynamic_mask.reference_manifest;
+    }
+    const cv::FileNode supplement_policy_node =
+        cv_params["dynamic_mask.supplement_policy"];
+    if (!supplement_policy_node.empty()) {
+        supplement_policy_node >> params->dynamic_mask.supplement_policy;
+    }
     const cv::FileNode mask_time_node = cv_params["dynamic_mask.max_time_diff_s"];
     if (!mask_time_node.empty()) {
         mask_time_node >> params->dynamic_mask.max_time_diff_s;
@@ -147,6 +157,21 @@ void LoadParam(const std::string& param_file, Parameter* params) {
         cv_params["diagnostics.feature_grid_rows"];
     if (!feature_grid_rows_node.empty()) {
         feature_grid_rows_node >> params->diagnostics.feature_grid_rows;
+    }
+    const cv::FileNode enable_feature_trace_csv_node =
+        cv_params["diagnostics.enable_feature_trace_csv"];
+    if (!enable_feature_trace_csv_node.empty()) {
+        enable_feature_trace_csv_node >> params->diagnostics.enable_feature_trace_csv;
+    }
+    const cv::FileNode feature_trace_csv_node =
+        cv_params["diagnostics.feature_trace_csv"];
+    if (!feature_trace_csv_node.empty()) {
+        feature_trace_csv_node >> params->diagnostics.feature_trace_csv;
+    }
+    const cv::FileNode reference_mask_manifest_node =
+        cv_params["diagnostics.reference_mask_manifest"];
+    if (!reference_mask_manifest_node.empty()) {
+        reference_mask_manifest_node >> params->diagnostics.reference_mask_manifest;
     }
     
 }

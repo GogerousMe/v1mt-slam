@@ -1,0 +1,92 @@
+{
+  "schema": "c3_dual_branch_slam_mask_run_v1",
+  "branch_a_txt": "/home/superuser/WYQ/carlsim6/projects/wyq/results/dataProcessedTXT/spk_MT1CDS.txt",
+  "branch_a_index": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/mt_index/mt_index.csv",
+  "branch_b_txt": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_c_mask/urban31/group_c0_oms/spk_MT1CDS_optimized.txt",
+  "branch_b_index": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_c_mask/urban31/group_c0_oms/mt_index/mt_index.csv",
+  "manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/frame_manifest.csv",
+  "camera_motion": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/camera_motion.csv",
+  "config": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/config/KAIST.yaml",
+  "fusion": "supplement",
+  "branch_b_weight": 0.0,
+  "branch_a_min_strength": 1.0,
+  "branch_b_min_strength": 1.0,
+  "branch_a_min_confidence": 0.6,
+  "branch_b_min_confidence": 0.6,
+  "dynamic_threshold_residual": 0.5,
+  "start_frame": 0,
+  "end_frame_inclusive": 999,
+  "sequence_start_frame": 0,
+  "warmup_frames": 10,
+  "motion_frame_offset": 0,
+  "max_abs_yaw_rad": 0.005,
+  "min_translation_m": 0.01,
+  "foe_radius_px": 1.5,
+  "frame_count": 1000,
+  "output_shape_y_x": [
+    560,
+    1280
+  ],
+  "response_shape_direction_y_x": [
+    8,
+    80,
+    80
+  ],
+  "direction_angles_image_deg": [
+    0,
+    -45,
+    -90,
+    -135,
+    180,
+    135,
+    90,
+    45
+  ],
+  "score_definition": "clip(direction_residual / 2, 0, 1)",
+  "fusion_definition": "a + weight_b * (1-a) * b",
+  "static_policy": "supplement/max require valid branch A; confirm requires both branches",
+  "class_encoding": {
+    "UNKNOWN": 0,
+    "STATIC": 1,
+    "DYNAMIC": 2
+  },
+  "statistics_low_resolution_roi": {
+    "roi": 2800000,
+    "unknown": 2326963,
+    "static": 321118,
+    "dynamic": 151919,
+    "a_valid": 473037,
+    "b_valid": 148261,
+    "a_dynamic": 151919,
+    "b_dynamic": 68249,
+    "fused_valid": 568813,
+    "added_dynamic": 0,
+    "preserved_a_dynamic": 151919,
+    "suppressed_a_dynamic": 0
+  },
+  "ratios_low_resolution_roi": {
+    "unknown": 0.8310582142857142,
+    "static": 0.114685,
+    "dynamic": 0.054256785714285716,
+    "branch_a_valid": 0.16894178571428572,
+    "branch_b_valid": 0.052950357142857146
+  },
+  "statistics_full_resolution": {
+    "unknown_pixels": 595702528,
+    "static_pixels": 82206208,
+    "dynamic_pixels": 38891264,
+    "dynamic_ratio": 0.054256785714285716
+  },
+  "status_counts": {
+    "warmup": 10,
+    "ok": 806,
+    "invalid_motion": 4,
+    "rotation_gate": 4,
+    "invalid_geometry": 176
+  },
+  "limitations": [
+    "This is direction-residual late fusion; response magnitudes are used only for reliability gates.",
+    "No dynamic-mask ground truth is used by this generator.",
+    "Branch B may add DYNAMIC evidence but cannot independently assert STATIC in supplement/max modes."
+  ]
+}

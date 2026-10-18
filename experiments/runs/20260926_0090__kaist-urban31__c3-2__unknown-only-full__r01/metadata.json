@@ -1,0 +1,76 @@
+{
+  "schema": "c3_class_aware_filter_run_v2",
+  "c0_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_c_mask/urban31/c0_direction_v1/mask_manifest.csv",
+  "raw_c3_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0080__kaist-urban31__c3__supplement-w050-full__r01/mask_manifest.csv",
+  "frame_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/frame_manifest.csv",
+  "mode": "expansion_persistent",
+  "start_frame": 0,
+  "end_frame_inclusive": 9579,
+  "spatial_radius": 2,
+  "min_new_component_area": 4,
+  "temporal_window": 3,
+  "temporal_min_hits": 2,
+  "temporal_radius": 2,
+  "source_policy": "unknown_only",
+  "frame_count": 9580,
+  "low_resolution_shape_y_x": [
+    80,
+    80
+  ],
+  "valid_roi_xywh": [
+    0,
+    22,
+    80,
+    35
+  ],
+  "class_encoding": {
+    "UNKNOWN": 0,
+    "STATIC": 1,
+    "DYNAMIC": 2
+  },
+  "statistics_low_resolution": {
+    "c0_dynamic_pixels": 2018549,
+    "raw_c3_dynamic_pixels": 2532527,
+    "raw_added_pixels": 513978,
+    "raw_added_from_static": 61069,
+    "raw_added_from_unknown": 452909,
+    "expansion_kept_pixels": 274472,
+    "large_far_candidate_pixels": 47418,
+    "persistent_kept_pixels": 33803,
+    "kept_added_pixels": 258715,
+    "kept_from_static": 0,
+    "kept_from_unknown": 258715,
+    "rejected_added_pixels": 255263,
+    "output_dynamic_pixels": 2277264,
+    "full_unknown_pixels": 5779039744,
+    "full_static_pixels": 504924672,
+    "full_dynamic_pixels": 582979584,
+    "candidate_kept_pixels": 308275,
+    "policy_rejected_pixels": 49560,
+    "policy_rejected_from_static": 49560,
+    "policy_rejected_from_unknown": 0
+  },
+  "retention": {
+    "raw_added_pixels": 513978,
+    "kept_added_pixels": 258715,
+    "rejected_added_pixels": 255263,
+    "kept_ratio": 0.5033581203864756,
+    "kept_from_static_ratio": 0.0,
+    "kept_from_unknown_ratio": 0.5712295405920395
+  },
+  "statistics_full_resolution": {
+    "unknown_pixels": 5779039744,
+    "static_pixels": 504924672,
+    "dynamic_pixels": 582979584,
+    "dynamic_ratio": 0.08489651058753356
+  },
+  "invariants": {
+    "all_c0_dynamic_preserved": true,
+    "only_raw_c3_additions_can_be_added": true,
+    "source_policy_respected": true
+  },
+  "limitations": [
+    "Temporal persistence is measured in image coordinates with a dilation tolerance; no optical-flow warping is applied.",
+    "No dynamic-mask ground truth is used; retained regions remain candidate dynamics."
+  ]
+}

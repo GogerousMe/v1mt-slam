@@ -2,6 +2,7 @@
 """Synthetic regression tests for trajectory evaluation v2."""
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,6 +16,22 @@ import evaluate_trajectory as evaluation  # noqa: E402
 
 
 class TrajectoryEvaluationTest(unittest.TestCase):
+    def test_load_kaist_ground_truth_yaw_uses_r21_and_r11(self):
+        angle = np.radians(30.0)
+        fields = [
+            "1000000000",
+            str(np.cos(angle)), str(-np.sin(angle)), "0", "12",
+            str(np.sin(angle)), str(np.cos(angle)), "0", "34",
+            "0", "0", "1", "0",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "global_pose.csv"
+            path.write_text(",".join(fields) + "\n", encoding="utf-8")
+            timestamps, positions, yaw = evaluation.load_gt(path)
+        np.testing.assert_allclose(timestamps, [1.0], atol=1e-12)
+        np.testing.assert_allclose(positions, [[12.0, 34.0]], atol=1e-12)
+        self.assertAlmostEqual(yaw[0], angle, places=12)
+
     def test_ground_truth_interpolation_handles_yaw_wrap(self):
         gt_ts = np.array([0.0, 1.0])
         gt_pos = np.array([[0.0, 0.0], [1.0, 0.0]])

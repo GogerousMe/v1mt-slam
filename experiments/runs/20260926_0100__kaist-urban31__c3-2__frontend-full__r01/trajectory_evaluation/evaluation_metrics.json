@@ -1,0 +1,272 @@
+{
+  "schema": "trajectory_evaluation_v2",
+  "estimated_trajectory": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0100__kaist-urban31__c3-2__frontend-full__r01/trajectory.txt",
+  "ground_truth": "/media/superuser/LXM1/SLAM数据/KAIST/urban31/urban31-gangnam/global_pose.csv",
+  "loaded_estimate_samples": 9578,
+  "temporal_overlap_samples": 9559,
+  "outside_ground_truth_time_range": 19,
+  "matched_samples": 9340,
+  "rejected_by_time_tolerance": 219,
+  "max_time_diff_s": 0.05,
+  "nearest_ground_truth_time_diff_s_before_filter": {
+    "count": 9559,
+    "rmse": 0.7685639139181789,
+    "mean": 0.09647927332627797,
+    "median": 0.002603292465209961,
+    "max": 9.608147859573364
+  },
+  "alignment": {
+    "type": "SE2_no_scale",
+    "yaw_rad": 2.959857385897023,
+    "translation_xy_m": [
+      326989.3804458091,
+      4155372.28056364
+    ]
+  },
+  "ate_position_m": {
+    "count": 9340,
+    "rmse": 91.16088122656622,
+    "mean": 81.22211847668913,
+    "median": 88.84951890327179,
+    "max": 170.22428043037044
+  },
+  "absolute_yaw_deg": {
+    "count": 9340,
+    "rmse": 4.20608969680498,
+    "mean": 2.605141519122372,
+    "median": 2.7412533416303884,
+    "max": 8.78065320914381
+  },
+  "legacy_adjacent_rpe_translation_m": {
+    "count": 9339,
+    "rmse": 0.6488879063665696,
+    "mean": 0.2955666915514324,
+    "median": 0.13092316096747197,
+    "max": 14.759718186733219
+  },
+  "se2_rpe": {
+    "time": {
+      "1s": {
+        "translation_m": {
+          "count": 9319,
+          "rmse": 2.086904776768415,
+          "mean": 1.1436584754141814,
+          "median": 0.521846650862419,
+          "max": 21.744273404534415
+        },
+        "yaw_deg": {
+          "count": 9319,
+          "rmse": 0.17853865655866039,
+          "mean": -0.008087244081662778,
+          "median": -0.007033832946099717,
+          "max": 2.8872507949432213
+        }
+      },
+      "5s": {
+        "translation_m": {
+          "count": 9254,
+          "rmse": 5.129873332158243,
+          "mean": 3.340645352933702,
+          "median": 1.8838860122376948,
+          "max": 28.70269433179374
+        },
+        "yaw_deg": {
+          "count": 9254,
+          "rmse": 0.4665081413564082,
+          "mean": -0.04132210140984302,
+          "median": -0.03634531606766407,
+          "max": 4.392008525733636
+        }
+      },
+      "10s": {
+        "translation_m": {
+          "count": 9155,
+          "rmse": 7.849642406789771,
+          "mean": 5.518575152844197,
+          "median": 3.6195236779260846,
+          "max": 32.02817122545924
+        },
+        "yaw_deg": {
+          "count": 9155,
+          "rmse": 0.7177217386033585,
+          "mean": -0.08245213466664726,
+          "median": -0.0666472873896238,
+          "max": 4.3826320701994295
+        }
+      }
+    },
+    "distance": {
+      "10m": {
+        "translation_m": {
+          "count": 9333,
+          "rmse": 2.4069034004560246,
+          "mean": 1.3068621665129836,
+          "median": 0.5622151189374381,
+          "max": 24.645894524177326
+        },
+        "yaw_deg": {
+          "count": 9333,
+          "rmse": 0.20884311237619332,
+          "mean": -0.02210295634759913,
+          "median": -0.006370247194029962,
+          "max": 2.8973219404612056
+        }
+      },
+      "50m": {
+        "translation_m": {
+          "count": 9305,
+          "rmse": 5.242092303827417,
+          "mean": 3.3938772088897897,
+          "median": 1.734155349145146,
+          "max": 32.57227931748606
+        },
+        "yaw_deg": {
+          "count": 9305,
+          "rmse": 0.4929006040760383,
+          "mean": -0.08137872169903854,
+          "median": -0.041400280170519006,
+          "max": 3.701724321522957
+        }
+      },
+      "100m": {
+        "translation_m": {
+          "count": 9267,
+          "rmse": 7.010556860738102,
+          "mean": 4.915263274661351,
+          "median": 3.017033384829947,
+          "max": 30.265959776755853
+        },
+        "yaw_deg": {
+          "count": 9267,
+          "rmse": 0.7903384620348398,
+          "mean": -0.19850545628228672,
+          "median": -0.09564004630071414,
+          "max": 4.540845798689446
+        }
+      }
+    }
+  },
+  "segment_size_samples": 1000,
+  "segments": [
+    {
+      "start_index": 0,
+      "end_index_inclusive": 999,
+      "start_timestamp": 1544678983.261765,
+      "end_timestamp": 1544679110.765892,
+      "sample_count": 1000,
+      "ate_rmse_m": 127.45258511294082,
+      "ate_mean_m": 125.87153474316372,
+      "yaw_rmse_deg": 7.513507572310212,
+      "yaw_mean_deg": 7.50182588801609,
+      "adjacent_rpe_rmse_m": 0.12111819082469202
+    },
+    {
+      "start_index": 1000,
+      "end_index_inclusive": 1999,
+      "start_timestamp": 1544679110.863859,
+      "end_timestamp": 1544679216.365289,
+      "sample_count": 1000,
+      "ate_rmse_m": 70.45744605965598,
+      "ate_mean_m": 67.31782225868615,
+      "yaw_rmse_deg": 6.593832514381039,
+      "yaw_mean_deg": 6.510943725311901,
+      "adjacent_rpe_rmse_m": 0.38069360712021116
+    },
+    {
+      "start_index": 2000,
+      "end_index_inclusive": 2999,
+      "start_timestamp": 1544679216.565345,
+      "end_timestamp": 1544679322.96673,
+      "sample_count": 1000,
+      "ate_rmse_m": 49.629620462892895,
+      "ate_mean_m": 43.04950563699194,
+      "yaw_rmse_deg": 5.403783659130133,
+      "yaw_mean_deg": 5.339838860707639,
+      "adjacent_rpe_rmse_m": 0.3602124007710149
+    },
+    {
+      "start_index": 3000,
+      "end_index_inclusive": 3999,
+      "start_timestamp": 1544679323.067019,
+      "end_timestamp": 1544679430.967908,
+      "sample_count": 1000,
+      "ate_rmse_m": 104.75222742857895,
+      "ate_mean_m": 104.52646939353095,
+      "yaw_rmse_deg": 3.496292295056652,
+      "yaw_mean_deg": 3.285004555533594,
+      "adjacent_rpe_rmse_m": 0.6738237004977933
+    },
+    {
+      "start_index": 4000,
+      "end_index_inclusive": 4999,
+      "start_timestamp": 1544679431.067924,
+      "end_timestamp": 1544679536.26994,
+      "sample_count": 1000,
+      "ate_rmse_m": 70.88131501759116,
+      "ate_mean_m": 67.73708596467945,
+      "yaw_rmse_deg": 1.5583007875586328,
+      "yaw_mean_deg": -1.4647617699019082,
+      "adjacent_rpe_rmse_m": 0.46187312471040115
+    },
+    {
+      "start_index": 5000,
+      "end_index_inclusive": 5999,
+      "start_timestamp": 1544679536.369765,
+      "end_timestamp": 1544679642.971333,
+      "sample_count": 1000,
+      "ate_rmse_m": 26.309540937898728,
+      "ate_mean_m": 24.130215464804866,
+      "yaw_rmse_deg": 1.4955513573834143,
+      "yaw_mean_deg": -1.4555141268779916,
+      "adjacent_rpe_rmse_m": 0.32752526652791353
+    },
+    {
+      "start_index": 6000,
+      "end_index_inclusive": 6999,
+      "start_timestamp": 1544679643.071308,
+      "end_timestamp": 1544679749.472883,
+      "sample_count": 1000,
+      "ate_rmse_m": 61.102687970260426,
+      "ate_mean_m": 52.8547666442802,
+      "yaw_rmse_deg": 1.3810257612522356,
+      "yaw_mean_deg": -0.6928151101251582,
+      "adjacent_rpe_rmse_m": 0.8997818523300587
+    },
+    {
+      "start_index": 7000,
+      "end_index_inclusive": 7999,
+      "start_timestamp": 1544679749.572605,
+      "end_timestamp": 1544679854.074011,
+      "sample_count": 1000,
+      "ate_rmse_m": 92.01159087891295,
+      "ate_mean_m": 91.83314037433092,
+      "yaw_rmse_deg": 3.438486372629815,
+      "yaw_mean_deg": 3.373280995602074,
+      "adjacent_rpe_rmse_m": 0.4868585004226382
+    },
+    {
+      "start_index": 8000,
+      "end_index_inclusive": 8999,
+      "start_timestamp": 1544679854.173954,
+      "end_timestamp": 1544679959.978973,
+      "sample_count": 1000,
+      "ate_rmse_m": 128.2169109027692,
+      "ate_mean_m": 127.19905622307046,
+      "yaw_rmse_deg": 2.289377313514262,
+      "yaw_mean_deg": 2.1574625744111655,
+      "adjacent_rpe_rmse_m": 1.2469641165068335
+    },
+    {
+      "start_index": 9000,
+      "end_index_inclusive": 9339,
+      "start_timestamp": 1544679960.075293,
+      "end_timestamp": 1544679996.075782,
+      "sample_count": 340,
+      "ate_rmse_m": 159.20869259286548,
+      "ate_mean_m": 159.10291137864093,
+      "yaw_rmse_deg": 0.8449057172505194,
+      "yaw_mean_deg": -0.6565994237483872,
+      "adjacent_rpe_rmse_m": 0.8924542296840663
+    }
+  ]
+}

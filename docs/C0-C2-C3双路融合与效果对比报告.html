@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B0 · C0 · C3 双路融合阶段报告</title>
+  <style>
+    :root {
+      --ink: #332f29;
+      --muted: #746d63;
+      --line: #ded5c7;
+      --paper: #f6f0e6;
+      --card: #fffaf2;
+      --accent: #806345;
+      --accent-soft: #eee2d1;
+      --quiet: #f1eadf;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .page { width: min(1060px, calc(100% - 32px)); margin: auto; }
+    header { padding: 68px 0 38px; }
+    .kicker { color: var(--accent); font-size: 13px; font-weight: 750; letter-spacing: .12em; }
+    h1 { max-width: 800px; margin: 10px 0 14px; font-size: clamp(34px, 5vw, 56px); line-height: 1.08; letter-spacing: -.035em; }
+    .lead { max-width: 820px; color: var(--muted); font-size: 18px; }
+    section { padding: 38px 0; }
+    h2 { margin: 0 0 18px; font-size: 28px; letter-spacing: -.02em; }
+    h3 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 8px 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+    .note { padding: 15px 17px; border-left: 4px solid var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--ink); }
+    .flow { display: grid; gap: 14px; }
+    .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .branch { min-height: 172px; padding: 21px; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 16px; color: var(--ink); background: var(--card); }
+    .branch.rgb, .branch.oms { background: var(--card); }
+    .branch small { color: var(--muted); }
+    .down { text-align: center; color: #a3988a; font-size: 28px; line-height: 1; }
+    .fusion { padding: 22px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .formula { margin: 13px auto; padding: 15px 18px; max-width: 700px; border-radius: 10px; background: var(--quiet); color: var(--ink); border: 1px solid var(--line); font: 700 16px/1.6 ui-monospace, Consolas, monospace; }
+    .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+    .pipe-item { padding: 14px; border-radius: 12px; background: var(--quiet); border: 1px solid var(--line); font-size: 14px; }
+    .pipe-item strong { display: block; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+    th, td { padding: 13px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); background: var(--quiet); font-size: 13px; }
+    tr:last-child td { border-bottom: 0; }
+    td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .best { color: #684f35; font-weight: 800; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .chain { display: grid; gap: 10px; }
+    .chain-item { position: relative; padding: 15px 16px 15px 46px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .chain-item::before { content: attr(data-n); position: absolute; left: 14px; top: 15px; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fffaf2; font-size: 12px; font-weight: 800; }
+    .equation { padding: 18px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); text-align: center; font: 700 17px/1.6 ui-monospace, Consolas, monospace; }
+    .viewer { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .viewer-nav { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .viewer button { border: 1px solid var(--line); padding: 8px 13px; border-radius: 999px; color: var(--muted); background: var(--quiet); cursor: pointer; white-space: nowrap; font: inherit; font-size: 14px; }
+    .viewer button.active { color: #fffaf2; background: var(--accent); border-color: var(--accent); }
+    .viewer img { display: block; width: 100%; height: auto; background: #111827; }
+    .viewer-copy { padding: 15px 18px 18px; color: var(--muted); }
+    .status { display: inline-block; margin-right: 7px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: #604a34; font-size: 12px; font-weight: 750; }
+    .status.warn { background: var(--quiet); color: #71583f; border: 1px solid var(--line); }
+    .sources { color: var(--muted); font-size: 13px; }
+    .sources a { color: #65503a; }
+    footer { margin-top: 34px; padding: 28px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    @media (max-width: 760px) {
+      .branches, .split, .pipeline { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
+    @media print {
+      body { background: #fffaf2; }
+      .viewer-nav { display: none; }
+      .card, table, .viewer { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page">
+    <div class="kicker">NEUROSLAM · KAIST URBAN31</div>
+    <h1>B0、C0与C3双路融合阶段结果</h1>
+    <p class="lead">从无Mask视觉基线，到RGB V1–MT动态过滤，再到RGB与DVS/OMS方向残差后融合。重点解释：为什么C3改善了局部相对运动，却没有超过C0的完整轨迹结果。</p>
+  </header>
+
+  <main>
+    <section class="page">
+      <h2>1. 双路融合流程</h2>
+      <div class="flow">
+        <div class="branches">
+          <div class="branch rgb">
+            <h3>A支路 · RGB / C0</h3>
+            <p>RGB → V1–MT八方向响应 → 观测方向 θA → 与轮速/IMU预测的背景方向比较 → 动态分数 A</p>
+            <small>覆盖较完整，是动态与静态判断的主锚点。</small>
+          </div>
+          <div class="branch oms">
+            <h3>B支路 · DVS/OMS</h3>
+            <p>RGB → DVS ON/OFF → OMS pre-gate → V1–MT → 观测方向 θB → 动态分数 B</p>
+            <small>响应更稀疏，突出运动对比边缘，只提供补充动态证据。</small>
+          </div>
+        </div>
+        <div class="down">↓</div>
+        <div class="fusion">
+          <strong>共同参照：轮速/IMU预测静态背景方向 θbg</strong>
+          <div class="formula">score = [1 − cos(θ − θbg)] / 2<br>C3 = A + 0.5 × (1 − A) × B</div>
+          <p>当RGB证据已经很强时，OMS只做小幅增强；当RGB证据不足时，OMS可以补充动态候选。OMS不能单独把一个位置判为静态。</p>
+          <div class="pipeline">
+            <div class="pipe-item"><strong>C3后融合</strong>合并两路方向残差</div>
+            <div class="pipe-item"><strong>C3.1</strong>空间邻域与时间持续过滤</div>
+            <div class="pipe-item"><strong>C3.2</strong>只允许UNKNOWN来源补充</div>
+            <div class="pipe-item"><strong>视觉EKF</strong>删除动态特征并更新轨迹</div>
+          </div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:16px">C2不是最终主结果，而是OMS支路的来源。C2把OMS放在V1–MT之前做pre-gate，响应覆盖明显下降；C3因此改用后融合，让RGB主支路保持完整。</div>
+    </section>
+
+    <section class="page">
+      <h2>2. 三个完整阶段的结果</h2>
+      <table>
+        <thead><tr><th>阶段</th><th>系统定义</th><th>ATE RMSE</th><th>绝对航向RMSE</th><th>相邻位置RPE</th><th>结论</th></tr></thead>
+        <tbody>
+          <tr><td><strong>B0</strong></td><td>轮速 + IMU + 视觉，无Mask</td><td class="n">108.776 m</td><td class="n">6.481°</td><td class="n best">0.573 m</td><td>正式无Mask基线</td></tr>
+          <tr><td><strong>C0</strong></td><td>B0 + RGB V1–MT方向残差Mask</td><td class="n best">89.068 m</td><td class="n best">2.721°</td><td class="n">0.683 m</td><td>完整ATE与绝对航向最好</td></tr>
+          <tr><td><strong>C3.2</strong></td><td>C0 + DVS/OMS后融合与类别保护</td><td class="n">91.161 m</td><td class="n">4.206°</td><td class="n">0.649 m</td><td>中长尺度相对运动最好</td></tr>
+        </tbody>
+      </table>
+      <div class="split" style="margin-top:18px">
+        <div class="card">
+          <h3>C3.2相对B0</h3>
+          <p>完整ATE改善 <strong>16.19%</strong>。这说明双路动态过滤整体上仍优于完全不使用Mask。</p>
+        </div>
+        <div class="card">
+          <h3>C3.2相对C0</h3>
+          <p>完整ATE退化 <strong>2.35%</strong>，但相邻位置RPE改善 <strong>4.98%</strong>，10秒平移RPE改善 <strong>21.53%</strong>，100米平移RPE改善 <strong>31.37%</strong>。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>3. 与π³mos-SLAM、DROID-W的初步轨迹对比</h2>
+      <p>π³mos-SLAM与DROID-W在同一KAIST urban31序列上的现有结果加入如下。两种外部模型当前报告的三项RMSE数值相同，但属于两份独立的模型结果，分别列出、不合并。当前结果可以用于阶段性对照，正式论文排名前仍需统一评测器与对齐口径。</p>
+      <table>
+        <thead><tr><th>方法</th><th>ATE RMSE</th><th>相邻平移RPE RMSE</th><th>相邻旋转RPE RMSE</th><th>当前评测口径</th></tr></thead>
+        <tbody>
+          <tr><td><strong>B0</strong></td><td class="n">108.776 m</td><td class="n">0.572547 m</td><td class="n">—</td><td>SE(2)，固定尺度</td></tr>
+          <tr><td><strong>C0</strong></td><td class="n best">89.068 m</td><td class="n">0.682901 m</td><td class="n">—</td><td>SE(2)，固定尺度</td></tr>
+          <tr><td><strong>C3.2</strong></td><td class="n">91.161 m</td><td class="n">0.648888 m</td><td class="n">—</td><td>SE(2)，固定尺度</td></tr>
+          <tr><td><strong>π³mos-SLAM</strong></td><td class="n">486.102916 m</td><td class="n"><strong>0.389305 m</strong></td><td class="n"><strong>0.023844°</strong></td><td>Sim(3) Umeyama，校正尺度</td></tr>
+          <tr><td><strong>DROID-W</strong></td><td class="n">516.908 m</td><td class="n"><strong>0.573023 m</strong></td><td class="n"><strong>0.031132°</strong></td><td>现有汇总结果，统一评测待补</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:16px">
+        π³mos-SLAM与DROID-W当前报告的相邻帧平移RPE均为<strong>0.573023 m</strong>，与B0接近；完整ATE均为<strong>516.908 m</strong>，表现为短时运动估计较平稳、长距离累计误差较大。两者当前报告的相邻帧旋转RPE RMSE均为<strong>0.031132°</strong>；该指标不是绝对航向RMSE，不能直接与B0/C0/C3.2的绝对航向数值比较。
+      </div>
+      <p class="sources">数据来源：π³mos-SLAM为用户提供的urban31 evo命令与完整统计，ATE和平移RPE采用Sim(3)尺度校正；DROID-W为用户提供的urban31三项RMSE汇总。两份数据按不同模型独立记录，原始轨迹统一重评后再进入正式排名。</p>
+    </section>
+
+    <section class="page">
+      <h2>4. 为什么局部改善，完整轨迹却退化</h2>
+      <div class="split">
+        <div class="chain">
+          <div class="chain-item" data-n="1"><strong>OMS补充真实异常运动</strong><br>车辆边缘和部分独立运动特征被补充识别，减少局部视觉更新中的错误运动约束，因此时间/距离RPE改善。</div>
+          <div class="chain-item" data-n="2"><strong>OMS也响应静态高对比边缘</strong><br>道路标线、护栏、树木和地平线会因自车运动产生显著事件。UNKNOWN只表示RGB证据不足，并不等于动态目标。</div>
+          <div class="chain-item" data-n="3"><strong>少量误删改变几何可观性</strong><br>特征总量仍充足，但错误删除分布良好、轨迹稳定的静态点，会削弱航向和横向位置约束。</div>
+          <div class="chain-item" data-n="4"><strong>系统偏差随路程累积</strong><br>局部RPE在短窗口内重新比较相对运动，不敏感于缓慢航向漂移；全局ATE和绝对航向会记录这种低频累计偏差。</div>
+        </div>
+        <div class="card">
+          <h3>核心原理</h3>
+          <p>若每段运动存在很小的系统航向偏差 <em>δθ</em>，短窗口内的位置差可能仍较小；但行驶距离增加后，横向累计误差近似为：</p>
+          <div class="equation">e<sub>lateral</sub> ≈ L × δθ</div>
+          <p>因此“局部相对运动更准”和“完整轨迹更准”不是同一件事。C3.2多数窗口略有改善，但少数连续失败区间产生较大误差，最终拉高完整ATE与绝对航向RMSE。</p>
+          <p>KLT审计还显示：正向窗口更常删除已经形成历史轨迹的异常点；负向窗口更常立即阻止新点。这说明OMS证据的<strong>删除时机</strong>也是关键，而不仅是Mask大小。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page">
+      <h2>5. 响应与Mask可视化</h2>
+      <p>现有数据已经足够制作这一组简洁对比。下列面板统一包含原图、C0 RGB响应、DVS/OMS响应、C0 Mask、融合Mask和新增区域。</p>
+      <div class="viewer">
+        <div class="viewer-nav">
+          <button class="active" data-image="../experiments/runs/20260925_0030__kaist-urban31__c3__supplement-w050-first1000__r01/diagnostics/fusion_panels/panels/frame_00435.png" data-copy="帧435：OMS补充了车辆相关运动边缘，展示双路互补性；同时仍有少量背景新增响应。">有效补充 · 435</button>
+          <button data-image="../experiments/runs/20260925_0030__kaist-urban31__c3__supplement-w050-first1000__r01/diagnostics/fusion_panels/panels/frame_00539.png" data-copy="帧539原始C3：107个新增格中88个来自C0 STATIC，主要落在道路和静态高对比结构。">原始误检 · 539</button>
+          <button data-image="../experiments/runs/20260926_0030__kaist-urban31__c3-2__unknown-only-first1000__r01/diagnostics/fusion_panels/panels/frame_00539.png" data-copy="帧539经过C3.2后：STATIC来源新增降为0，仅保留11个UNKNOWN来源格点。类别保护有效，但UNKNOWN仍不是真值动态。">C3.2过滤 · 539</button>
+        </div>
+        <img id="compare-image" src="../experiments/runs/20260925_0030__kaist-urban31__c3__supplement-w050-first1000__r01/diagnostics/fusion_panels/panels/frame_00435.png" alt="C0与OMS双路融合可视化">
+        <div id="compare-copy" class="viewer-copy">帧435：OMS补充了车辆相关运动边缘，展示双路互补性；同时仍有少量背景新增响应。</div>
+      </div>
+      <p style="margin-top:14px"><span class="status">数据充足</span>前1000帧已有C3原始面板23张、C3.2面板33张；完整序列另有10张正负窗口代表面板。</p>
+      <p><span class="status warn">结论受限</span>KAIST urban31没有像素级动态真值，因此这些图可以展示响应覆盖和候选Mask差异，不能证明Mask准确率。</p>
+    </section>
+
+    <section class="page">
+      <h2>6. 当前结论与下一步</h2>
+      <div class="card">
+        <p><strong>C0仍是当前完整轨迹最优方案。</strong> C3.2证明OMS支路包含有价值的中长尺度运动信息，但当前融合仍会在少数场景删除错误的新特征并形成低频航向偏差。</p>
+        <p>下一步C3.3不修改候选Mask，而是改变删除时机：C0动态点继续立即删除；OMS补充的新点首次命中先保留，成为KLT历史点且再次命中后再删除。它直接针对“局部收益存在、长期偏差累积”的前端原因。</p>
+        <p>要形成最终算法结论，还需补齐C1关闭OMS、OMS mask-only、pre-gate/时间常数消融，以及VIODE或人工标注Mask真值。</p>
+      </div>
+      <p class="sources">数据来源：<a href="../experiments/registry.csv">registry.csv</a> · <a href="../experiments/runs/20260926_0110__kaist-urban31__c0-vs-c3-2__full-diagnostics__r01/comparison_summary.json">完整对比JSON</a> · <a href="../experiments/runs/20260926_0130__kaist-urban31__c3-2__klt-trace-full__r01/diagnostics/feature_trace_analysis/summary.json">KLT审计JSON</a></p>
+    </section>
+  </main>
+
+  <footer><div class="page">B0 / C0 / C3.2阶段报告 · 无真值结果统一称为候选Mask</div></footer>
+  <script>
+    const image = document.getElementById('compare-image');
+    const copy = document.getElementById('compare-copy');
+    document.querySelectorAll('.viewer button').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.viewer button').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+        image.src = button.dataset.image;
+        copy.textContent = button.dataset.copy;
+      });
+    });
+  </script>
+</body>
+</html>

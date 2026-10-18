@@ -1,4 +1,5 @@
 #include <fstream>
+#include <stdexcept>
 #include <string>
 
 #include <glog/logging.h>
@@ -37,15 +38,28 @@ bool LoadSensorData(const std::string& encoder_file_path, std::unordered_map<std
 
 // 1. Config file.
 // 2. Dataset folder.
+// 3. Optional maximum number of successfully loaded stereo source images.
 int main(int argc, char** argv) {
-    if (argc != 3) {
-        LOG(ERROR) << "[main]: Please input param_file, data_folder.";
+    if (argc != 3 && argc != 4) {
+        LOG(ERROR) << "[main]: Please input param_file, data_folder, "
+                   << "and optional max_stereo_images.";
         return EXIT_FAILURE;
     }
 
     FLAGS_minloglevel = 1;
     const std::string param_file = argv[1];
     const std::string data_folder = argv[2];
+    size_t max_stereo_images = 0;
+    if (argc == 4) {
+        try {
+            const long long parsed = std::stoll(argv[3]);
+            if (parsed <= 0) { throw std::invalid_argument("non-positive"); }
+            max_stereo_images = static_cast<size_t>(parsed);
+        } catch (const std::exception&) {
+            LOG(ERROR) << "[main]: max_stereo_images must be a positive integer.";
+            return EXIT_FAILURE;
+        }
+    }
 
     // 1 Create FilterFusion system.
     WPJ::FilterFusionSystem FilterFusion_sys(param_file);
@@ -108,6 +122,14 @@ int main(int argc, char** argv) {
         const std::string& sensor_type = line_data_vec[1];
 
         if (sensor_type == "stereo") {
+            // Stop at the boundary before the next image.  Sensor records after
+            // the Nth image have therefore had a chance to synchronize and
+            // process that image before the loop exits.
+            if (max_stereo_images > 0 && loaded_image_count >= max_stereo_images) {
+                std::cout << "[RunLimit] reached max_stereo_images="
+                          << max_stereo_images << std::endl;
+                break;
+            }
             ++stereo_event_count;
             const std::string img_file = data_folder + "/image/stereo_left/" + time_str + ".png";
             const cv::Mat raw_image = cv::imread(img_file, CV_LOAD_IMAGE_ANYDEPTH);
@@ -190,7 +212,8 @@ int main(int argc, char** argv) {
     std::cout << "this work is finshed" << std::endl;
     std::cout << "[RunSummary] stereo_events=" << stereo_event_count
               << " loaded_images=" << loaded_image_count
-              << " missing_images=" << missing_image_count << std::endl;
+              << " missing_images=" << missing_image_count
+              << " max_stereo_images=" << max_stereo_images << std::endl;
     // Batch dataset processing must exit normally so trajectory.txt is fully
     // flushed and closed. Waiting for console input caused headless runs to be
     // terminated with Ctrl+C, which could leave the final record truncated.

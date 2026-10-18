@@ -1,0 +1,11 @@
+{
+  "schema": "klt_feature_trace_config_v1",
+  "base_config": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0100__kaist-urban31__c3-2__frontend-full__r01/config.yaml",
+  "candidate_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0090__kaist-urban31__c3-2__unknown-only-full__r01/mask_manifest.csv",
+  "reference_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_c_mask/urban31/c0_direction_v1/mask_manifest.csv",
+  "frontend_csv": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0130__kaist-urban31__c3-2__klt-trace-full__r01/frontend_stats.csv",
+  "feature_trace_csv": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0130__kaist-urban31__c3-2__klt-trace-full__r01/feature_trace.csv",
+  "source_image_limit": 9580,
+  "expected_visual_rows": 9578,
+  "invariant": "reference Mask is diagnostics-only and cannot change filtering"
+}

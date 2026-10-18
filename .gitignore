@@ -40,6 +40,12 @@ experiments/**/*.log
 experiments/**/aligned_*.txt
 experiments/**/*trajectory*.txt
 experiments/**/rpe_pairs.csv
+experiments/**/feature_trace.csv
+experiments/**/features.csv
+experiments/**/diagnostics/**/panels/
+experiments/**/*.jpg
+experiments/**/*.jpeg
+experiments/**/*.png
 
 # MT原始响应与Mask原文件保留在实验存储中，不进入Git；元数据、manifest和指标仍提交
 experiments/**/*.dat

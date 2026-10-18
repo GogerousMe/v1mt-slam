@@ -98,6 +98,10 @@ sys_config.enable_gps_visual: 1
 # Offline V1-MT dynamic-mask integration (group C). Keep disabled for group B.
 sys_config.enable_dynamic_mask: 0
 dynamic_mask.manifest: ""
+dynamic_mask.reference_manifest: ""
+# all: original C0/C3.2 behavior; history_confirmed: C3 supplement new points
+# are kept once and discarded only after they become tracked history.
+dynamic_mask.supplement_policy: "all"
 dynamic_mask.max_time_diff_s: 0.01
 dynamic_mask.dynamic_class_value: 2
 dynamic_mask.min_remaining_features: 40
@@ -108,6 +112,10 @@ diagnostics.enable_frontend_csv: 0
 diagnostics.frontend_csv: "result/frontend_stats.csv"
 diagnostics.feature_grid_cols: 8
 diagnostics.feature_grid_rows: 4
+diagnostics.enable_feature_trace_csv: 0
+diagnostics.feature_trace_csv: "result/feature_trace.csv"
+# Optional read-only baseline Mask used to label candidate-only deletions.
+diagnostics.reference_mask_manifest: ""
 
 # datasynchronize
 data_syn.max_wheel_buffer_length: 2000

@@ -42,10 +42,15 @@ public:
         int dynamic_mask_class_value = 2;
         int dynamic_mask_min_remaining_features = 40;
         bool dynamic_mask_fail_open = true;
+        std::string dynamic_mask_reference_manifest;
+        std::string dynamic_mask_supplement_policy = "all";
         bool enable_frontend_csv = false;
         std::string frontend_csv = "result/frontend_stats.csv";
         int feature_grid_cols = 8;
         int feature_grid_rows = 4;
+        bool enable_feature_trace_csv = false;
+        std::string feature_trace_csv = "result/feature_trace.csv";
+        std::string reference_mask_manifest;
     };
 
     FilterFusionSystem(const std::string& param_file);  // 构造函数，用于初始化滤波融合系统
@@ -81,6 +86,9 @@ private:
      
     std::unique_ptr<VisualUpdater> visual_updater_;  // 更新器
     std::unique_ptr<DynamicMaskProvider> dynamic_mask_provider_ = nullptr;
+    // In C3.2 trace runs this provider is read-only. In C3.3 it distinguishes
+    // baseline C0 dynamics from candidate-only supplement regions.
+    std::unique_ptr<DynamicMaskProvider> reference_mask_provider_ = nullptr;
     std::unique_ptr<PlaneUpdater> plane_updater_ = nullptr;  // 平面更新器，默认为空指针
 
     bool initialized_;            // 系统是否初始化
@@ -99,6 +107,7 @@ private:
     size_t dynamic_discarded_history_features_ = 0;
     size_t dynamic_unknown_features_ = 0;
     std::ofstream frontend_stats_file_;
+    std::ofstream feature_trace_file_;
 
     // Raw wheel Odometry, just for comparison.
     Eigen::Matrix3d odom_G_R_O_;  // 原始里程计的 G_R_O 变换矩阵

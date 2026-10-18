@@ -1,0 +1,72 @@
+{
+  "schema": "klt_feature_trace_analysis_v2",
+  "feature_trace_csv": "D:\\A_Gorger\\program\\visual-wheel-imu-PJ\\experiments\\runs\\20260926_0130__kaist-urban31__c3-2__klt-trace-full__r01\\feature_trace.csv",
+  "frame_range": [
+    1,
+    9578
+  ],
+  "frontend_to_trajectory_offset": -1,
+  "image_shape_y_x": [
+    560,
+    1280
+  ],
+  "grid_shape_y_x": [
+    4,
+    8
+  ],
+  "window_count": 10,
+  "totals": {
+    "tracked": 1497721,
+    "discarded": 150411,
+    "baseline_dynamic": 136654,
+    "added_from_unknown": 13757,
+    "added_from_static": 0,
+    "reference_unavailable": 0,
+    "discarded_new": 108755,
+    "discarded_history": 41656,
+    "added_new": 8984,
+    "added_history": 4773,
+    "added_age_sum": 27335,
+    "added_age_max": 10,
+    "added_history_age_sum": 18351,
+    "added_history_age_max": 10,
+    "left": 60774,
+    "center": 34320,
+    "right": 55317,
+    "top": 32181,
+    "middle": 76548,
+    "bottom": 41682,
+    "added_left": 5642,
+    "added_center": 2747,
+    "added_right": 5368,
+    "added_top": 2747,
+    "added_middle": 6508,
+    "added_bottom": 4502,
+    "discard_grid_count": 32,
+    "added_grid_count": 32,
+    "discard_ratio": 0.10042658145275389,
+    "added_ratio_of_discarded": 0.09146272546555771,
+    "added_history_ratio": 0.34695064330886094,
+    "added_age_mean_frames": 1.986988442247583,
+    "added_history_age_mean_frames": 3.8447517284726587
+  },
+  "decision_counts": {
+    "keep_unknown": 1201954,
+    "keep_static": 145356,
+    "discard_dynamic": 150411
+  },
+  "relation_counts": {
+    "not_dynamic": 1347310,
+    "baseline_dynamic": 136654,
+    "added_from_unknown": 13757
+  },
+  "invariants": {
+    "no_added_from_static_discard": true,
+    "reference_available_for_all_discards": true
+  },
+  "limitations": [
+    "The trace records features after KLT tracking and before Mask filtering.",
+    "Window labels describe trajectory gain/regression and are not dynamic ground truth.",
+    "The reference Mask is read-only and does not affect SLAM state."
+  ]
+}

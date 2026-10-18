@@ -29,10 +29,15 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     config_.dynamic_mask_min_remaining_features =
         param_.dynamic_mask.min_remaining_features;
     config_.dynamic_mask_fail_open = param_.dynamic_mask.fail_open;
+    config_.dynamic_mask_reference_manifest = param_.dynamic_mask.reference_manifest;
+    config_.dynamic_mask_supplement_policy = param_.dynamic_mask.supplement_policy;
     config_.enable_frontend_csv = param_.diagnostics.enable_frontend_csv;
     config_.frontend_csv = param_.diagnostics.frontend_csv;
     config_.feature_grid_cols = param_.diagnostics.feature_grid_cols;
     config_.feature_grid_rows = param_.diagnostics.feature_grid_rows;
+    config_.enable_feature_trace_csv = param_.diagnostics.enable_feature_trace_csv;
+    config_.feature_trace_csv = param_.diagnostics.feature_trace_csv;
+    config_.reference_mask_manifest = param_.diagnostics.reference_mask_manifest;
 
     if (config_.sliding_window_size_ <= 0) {
         LOG(FATAL) << "[FilterFusionSystem]: sliding_window_size must be positive.";
@@ -42,6 +47,15 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     }
     if (config_.dynamic_mask_class_value < 0 || config_.dynamic_mask_class_value > 255) {
         LOG(FATAL) << "[DynamicMask] dynamic_class_value must fit uint8.";
+    }
+    if (config_.dynamic_mask_supplement_policy != "all" &&
+        config_.dynamic_mask_supplement_policy != "history_confirmed") {
+        LOG(FATAL) << "[DynamicMask] unsupported supplement_policy: "
+                   << config_.dynamic_mask_supplement_policy;
+    }
+    if (config_.dynamic_mask_supplement_policy == "history_confirmed" &&
+        config_.dynamic_mask_reference_manifest.empty()) {
+        LOG(FATAL) << "[DynamicMask] history_confirmed requires reference_manifest.";
     }
     if (config_.feature_grid_cols <= 0 || config_.feature_grid_rows <= 0) {
         LOG(FATAL) << "[Diagnostics] feature grid dimensions must be positive.";
@@ -54,6 +68,9 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
               << (config_.enable_dynamic_mask ? "ON" : "OFF")
               << " frontend_csv="
               << (config_.enable_frontend_csv ? "ON" : "OFF")
+              << " feature_trace_csv="
+              << (config_.enable_feature_trace_csv ? "ON" : "OFF")
+              << " supplement_policy=" << config_.dynamic_mask_supplement_policy
               << " sliding_window=" << config_.sliding_window_size_ << std::endl;
 
     if (config_.enable_frontend_csv) {
@@ -73,6 +90,21 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
             std::cout << "[Diagnostics] frontend_csv=" << config_.frontend_csv
                       << " grid=" << config_.feature_grid_cols << 'x'
                       << config_.feature_grid_rows << std::endl;
+        }
+    }
+    if (config_.enable_feature_trace_csv) {
+        feature_trace_file_.open(config_.feature_trace_csv);
+        if (!feature_trace_file_.is_open()) {
+            LOG(ERROR) << "[Diagnostics] failed to open feature trace CSV: "
+                       << config_.feature_trace_csv;
+            config_.enable_feature_trace_csv = false;
+        } else {
+            feature_trace_file_ << std::setprecision(17);
+            feature_trace_file_
+                << "timestamp,frame_index,feature_id,x,y,is_new,filter_mask_class,"
+                << "reference_mask_class,decision,relation\n";
+            std::cout << "[Diagnostics] feature_trace_csv="
+                      << config_.feature_trace_csv << std::endl;
         }
     }
 
@@ -123,6 +155,31 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
             LOG(ERROR) << "[DynamicMask] provider unavailable; continuing without filtering.";
         }
     }
+    std::string reference_manifest = config_.dynamic_mask_reference_manifest;
+    if (reference_manifest.empty() && config_.enable_feature_trace_csv) {
+        reference_manifest = config_.reference_mask_manifest;
+    }
+    if (!config_.dynamic_mask_reference_manifest.empty() &&
+        !config_.reference_mask_manifest.empty() &&
+        config_.dynamic_mask_reference_manifest != config_.reference_mask_manifest) {
+        LOG(FATAL) << "[DynamicMask] filtering and diagnostics reference manifests differ.";
+    }
+    if (!reference_manifest.empty()) {
+        DynamicMaskProvider::Config reference_config;
+        reference_config.manifest_path = reference_manifest;
+        reference_config.max_time_diff_s = param_.dynamic_mask.max_time_diff_s;
+        reference_config.dynamic_class_value = param_.dynamic_mask.dynamic_class_value;
+        reference_mask_provider_ =
+            std::make_unique<DynamicMaskProvider>(reference_config);
+        if (!reference_mask_provider_->IsReady()) {
+            if (config_.dynamic_mask_supplement_policy == "history_confirmed") {
+                LOG(FATAL) << "[DynamicMask] required reference Mask unavailable.";
+            }
+            LOG(ERROR) << "[Diagnostics] reference Mask unavailable; "
+                       << "feature trace will use reference_mask_class=-1.";
+            reference_mask_provider_.reset();
+        }
+    }
     
     if (config_.enable_plane_update) { // 如果启用平面更新，初始化平面更新器
         plane_updater_ = std::make_unique<PlaneUpdater>(param_.plane_updater_config);
@@ -142,6 +199,7 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
 FilterFusionSystem::~FilterFusionSystem() {
     if (data_save_file.is_open()) { data_save_file.flush(); }
     if (frontend_stats_file_.is_open()) { frontend_stats_file_.flush(); }
+    if (feature_trace_file_.is_open()) { feature_trace_file_.flush(); }
     std::cout << "[SystemSummary] visual_frames=" << visual_frame_count_
               << " visual_ekf_updates=" << visual_update_count_
               << " mask_matched_frames=" << dynamic_mask_matched_frames_
@@ -234,8 +292,10 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         size_t frame_dynamic_new_features = 0;
         size_t frame_dynamic_history_features = 0;
         size_t frame_unknown_features = 0;
+        const size_t current_visual_frame = visual_frame_count_ + 1;
         bool mask_matched = false;
         bool mask_fallback = false;
+        bool feature_trace_written = false;
         double mask_time_diff_s = 0.;
         double mask_dynamic_pixel_ratio = -1.;
         if (config_.enable_dynamic_mask && dynamic_mask_provider_ != nullptr &&
@@ -256,8 +316,22 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                 std::vector<Eigen::Vector2d> static_or_unknown_pts;
                 std::vector<long int> static_or_unknown_ids;
                 std::vector<long int> dynamic_discard_ids;
+                std::vector<int> filter_mask_classes(tracked_pt_ids.size(), -1);
+                std::vector<int> reference_mask_classes(tracked_pt_ids.size(), -1);
+                std::vector<unsigned char> effective_dynamic(tracked_pt_ids.size(), 0);
                 static_or_unknown_pts.reserve(tracked_pts.size());
                 static_or_unknown_ids.reserve(tracked_pt_ids.size());
+
+                const bool history_confirmed_policy =
+                    config_.dynamic_mask_supplement_policy == "history_confirmed";
+                cv::Mat reference_class_mask;
+                bool reference_mask_matched = false;
+                if (reference_mask_provider_ != nullptr) {
+                    reference_mask_matched = reference_mask_provider_->LoadMask(
+                        img_ptr->timestamp, img_ptr->image.size(), &reference_class_mask);
+                }
+                const bool reference_ready_for_policy =
+                    !history_confirmed_policy || reference_mask_matched;
 
                 for (size_t index = 0; index < tracked_pt_ids.size(); ++index) {
                     const int x = static_cast<int>(std::lround(tracked_pts[index].x()));
@@ -266,10 +340,37 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                     if (x >= 0 && x < class_mask.cols && y >= 0 && y < class_mask.rows) {
                         class_value = static_cast<int>(class_mask.at<unsigned char>(y, x));
                     }
-                    if (class_value == config_.dynamic_mask_class_value) {
+                    filter_mask_classes[index] = class_value;
+                    if (!reference_class_mask.empty() && x >= 0 &&
+                        x < reference_class_mask.cols && y >= 0 &&
+                        y < reference_class_mask.rows) {
+                        reference_mask_classes[index] = static_cast<int>(
+                            reference_class_mask.at<unsigned char>(y, x));
+                    }
+                    const bool is_new = new_pt_ids.count(tracked_pt_ids[index]) > 0;
+                    const bool candidate_dynamic =
+                        class_value == config_.dynamic_mask_class_value;
+                    bool should_discard = candidate_dynamic;
+                    if (candidate_dynamic && history_confirmed_policy) {
+                        const int reference_class = reference_mask_classes[index];
+                        if (!reference_ready_for_policy) {
+                            should_discard = false;
+                        } else if (reference_class == config_.dynamic_mask_class_value) {
+                            // Preserve all C0 decisions, including newly detected points.
+                            should_discard = true;
+                        } else if (reference_class == 0) {
+                            // C3 supplement: one real KLT observation is required first.
+                            should_discard = !is_new;
+                        } else {
+                            // A supplement must not override C0 STATIC or an invalid class.
+                            should_discard = false;
+                        }
+                    }
+                    effective_dynamic[index] = should_discard ? 1 : 0;
+                    if (should_discard) {
                         dynamic_discard_ids.push_back(tracked_pt_ids[index]);
                         ++frame_dynamic_features;
-                        if (new_pt_ids.count(tracked_pt_ids[index]) > 0) {
+                        if (is_new) {
                             ++frame_dynamic_new_features;
                         } else {
                             ++frame_dynamic_history_features;
@@ -277,13 +378,68 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                     } else {
                         static_or_unknown_pts.push_back(tracked_pts[index]);
                         static_or_unknown_ids.push_back(tracked_pt_ids[index]);
-                        if (class_value == 0) { ++frame_unknown_features; }
+                        if (class_value == 0 ||
+                            (history_confirmed_policy && candidate_dynamic &&
+                             reference_mask_classes[index] == 0)) {
+                            ++frame_unknown_features;
+                        }
                     }
                 }
 
-                if (dynamic_discard_ids.empty() || static_or_unknown_ids.size() >=
-                        static_cast<size_t>(config_.dynamic_mask_min_remaining_features) ||
-                    !config_.dynamic_mask_fail_open) {
+                const bool apply_dynamic_filter =
+                    reference_ready_for_policy &&
+                    (dynamic_discard_ids.empty() || static_or_unknown_ids.size() >=
+                         static_cast<size_t>(config_.dynamic_mask_min_remaining_features) ||
+                     !config_.dynamic_mask_fail_open);
+                if (config_.enable_feature_trace_csv && feature_trace_file_.is_open()) {
+                    for (size_t index = 0; index < tracked_pt_ids.size(); ++index) {
+                        const int filter_class = filter_mask_classes[index];
+                        const int reference_class = reference_mask_classes[index];
+                        const bool candidate_dynamic =
+                            filter_class == config_.dynamic_mask_class_value;
+                        const bool is_effective_dynamic = effective_dynamic[index] != 0;
+                        const bool is_new = new_pt_ids.count(tracked_pt_ids[index]) > 0;
+                        const char* decision = "keep_other";
+                        const char* relation = "not_dynamic";
+                        if (candidate_dynamic) {
+                            if (reference_class == config_.dynamic_mask_class_value) {
+                                relation = "baseline_dynamic";
+                            } else if (reference_class == 0) {
+                                relation = "added_from_unknown";
+                            } else if (reference_class == 1) {
+                                relation = "added_from_static";
+                            } else {
+                                relation = "reference_unavailable";
+                            }
+                            if (history_confirmed_policy && !reference_mask_matched) {
+                                decision = "keep_reference_missing";
+                            } else if (history_confirmed_policy && reference_class == 0 &&
+                                       is_new) {
+                                decision = "keep_supplement_unconfirmed";
+                            } else if (history_confirmed_policy && reference_class == 1) {
+                                decision = "keep_supplement_conflict";
+                            } else if (is_effective_dynamic) {
+                                decision = apply_dynamic_filter
+                                    ? "discard_dynamic" : "keep_fallback_dynamic";
+                            } else {
+                                decision = "keep_supplement_invalid";
+                            }
+                        } else if (filter_class == 0) {
+                            decision = "keep_unknown";
+                        } else if (filter_class == 1) {
+                            decision = "keep_static";
+                        }
+                        feature_trace_file_
+                            << img_ptr->timestamp << ',' << current_visual_frame << ','
+                            << tracked_pt_ids[index] << ',' << tracked_pts[index].x() << ','
+                            << tracked_pts[index].y() << ',' << (is_new ? 1 : 0) << ','
+                            << filter_class << ',' << reference_class << ',' << decision
+                            << ',' << relation << '\n';
+                    }
+                    feature_trace_written = true;
+                }
+
+                if (apply_dynamic_filter) {
                     const std::unordered_set<long int> lost_ids(lost_pt_ids.begin(),
                                                                  lost_pt_ids.end());
                     for (const long int id : dynamic_discard_ids) {
@@ -313,6 +469,20 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
             }
         } else if (config_.enable_dynamic_mask) {
             ++dynamic_mask_missing_frames_;
+        }
+
+        if (config_.enable_feature_trace_csv && feature_trace_file_.is_open() &&
+            !feature_trace_written) {
+            const char* decision = config_.enable_dynamic_mask
+                ? "keep_mask_missing" : "keep_mask_disabled";
+            for (size_t index = 0; index < tracked_pt_ids.size(); ++index) {
+                const bool is_new = new_pt_ids.count(tracked_pt_ids[index]) > 0;
+                feature_trace_file_
+                    << img_ptr->timestamp << ',' << current_visual_frame << ','
+                    << tracked_pt_ids[index] << ',' << tracked_pts[index].x() << ','
+                    << tracked_pts[index].y() << ',' << (is_new ? 1 : 0)
+                    << ",-1,-1," << decision << ",reference_unavailable\n";
+            }
         }
 
         const bool marg_old_state =
@@ -378,6 +548,10 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                 << visual_position_correction.y() << ',' << visual_yaw_correction << ','
                 << occupied_grid_count << '\n';
             if (visual_frame_count_ % 100 == 0) { frontend_stats_file_.flush(); }
+        }
+        if (config_.enable_feature_trace_csv && feature_trace_file_.is_open() &&
+            visual_frame_count_ % 100 == 0) {
+            feature_trace_file_.flush();
         }
         if (visual_frame_count_ == 1 || visual_frame_count_ % 100 == 0) {
             std::cout << "[Visual] frame=" << visual_frame_count_

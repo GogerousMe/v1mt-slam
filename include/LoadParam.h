@@ -67,6 +67,8 @@ struct SysConfig {
 
 struct DynamicMaskParam {
     std::string manifest;
+    std::string reference_manifest;
+    std::string supplement_policy = "all";
     double max_time_diff_s = 0.01;
     int dynamic_class_value = 2;
     int min_remaining_features = 40;
@@ -78,6 +80,9 @@ struct DiagnosticsParam {
     std::string frontend_csv = "result/frontend_stats.csv";
     int feature_grid_cols = 8;
     int feature_grid_rows = 4;
+    bool enable_feature_trace_csv = false;
+    std::string feature_trace_csv = "result/feature_trace.csv";
+    std::string reference_mask_manifest;
 };
 
 struct Parameter {

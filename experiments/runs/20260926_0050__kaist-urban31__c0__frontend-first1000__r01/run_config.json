@@ -1,0 +1,10 @@
+{
+  "schema": "frontend_short_run_config_v1",
+  "label": "baseline_c0",
+  "base_config": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/config/KAIST.yaml",
+  "mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/clips/dev_first1000_slam_masks/mask_manifest.csv",
+  "frontend_csv": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0050__kaist-urban31__c0__frontend-first1000__r01/frontend_stats.csv",
+  "source_image_limit": 1000,
+  "expected_frontend_rows": 999,
+  "note": "The first source image initializes the filter and does not emit a visual-update row."
+}

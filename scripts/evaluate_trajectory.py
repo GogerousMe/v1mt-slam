@@ -10,7 +10,7 @@
   - 固定时间间隔的SE(2) RPE；
   - 固定真值路程的SE(2) RPE；
   - 相对航向误差；
-  - JSON、逐对RPE CSV和分段CSV。
+  - JSON、逐点绝对误差CSV、逐对RPE CSV和分段CSV。
 """
 
 import argparse
@@ -50,7 +50,10 @@ def load_gt(path):
             try:
                 ts.append(float(fields[0]) / 1e9)
                 pos.append([float(fields[4]), float(fields[8])])
-                yaw.append(np.arctan2(float(fields[6]), float(fields[1])))
+                # KAIST stores the 3x4 pose row-major after the timestamp:
+                # R11,R12,R13,tx,R21,R22,R23,ty,R31,R32,R33,tz.
+                # Planar yaw is atan2(R21, R11), i.e. fields[5] and fields[1].
+                yaw.append(np.arctan2(float(fields[5]), float(fields[1])))
             except ValueError:
                 continue
     return _sort_and_deduplicate(np.asarray(ts), np.asarray(pos), np.asarray(yaw))
@@ -293,21 +296,29 @@ def main():
 
     est_ts, est_pos, est_yaw = load_ekf(args.estimated_trajectory)
     gt_ts, gt_pos, gt_yaw = load_gt(args.global_pose)
+    loaded_estimate_samples = int(len(est_ts))
+    trajectory_indices = np.arange(len(est_ts), dtype=int)
     print("估计轨迹 {} 点 | 真值 {} 点".format(len(est_ts), len(gt_ts)))
     if len(est_ts) < 2 or len(gt_ts) < 2:
         print("[错误] 轨迹点太少，无法评估。")
         return 1
 
     overlap = (est_ts >= gt_ts[0]) & (est_ts <= gt_ts[-1])
+    outside_ground_truth_range = int(np.count_nonzero(~overlap))
     est_ts, est_pos, est_yaw = est_ts[overlap], est_pos[overlap], est_yaw[overlap]
+    trajectory_indices = trajectory_indices[overlap]
+    temporal_overlap_samples = int(len(est_ts))
     if len(est_ts) == 0:
         print("\n[错误] 时间戳无交叠！请确认估计轨迹和真值属于同一序列。")
         return 1
 
+    nearest_gt_time_diff = nearest_time_distance(gt_ts, est_ts)
+    nearest_gt_time_diff_stats = metric_summary(nearest_gt_time_diff)
     gt_pos_at_est, gt_yaw_at_est, time_valid = interpolate_ground_truth(
         gt_ts, gt_pos, gt_yaw, est_ts, args.max_time_diff)
     rejected = int(np.count_nonzero(~time_valid))
     est_ts, est_pos, est_yaw = est_ts[time_valid], est_pos[time_valid], est_yaw[time_valid]
+    trajectory_indices = trajectory_indices[time_valid]
     gt_pos_at_est, gt_yaw_at_est = gt_pos_at_est[time_valid], gt_yaw_at_est[time_valid]
     print("时间交叠且通过{:.3f}s容差：估计 {} 点，拒绝 {} 点".format(
         args.max_time_diff, len(est_ts), rejected))
@@ -385,8 +396,34 @@ def main():
     os.makedirs(output_dir, exist_ok=True)
     aligned_est_path = os.path.join(output_dir, "aligned_est.txt")
     aligned_gt_path = os.path.join(output_dir, "aligned_gt.txt")
+    absolute_errors_path = os.path.join(output_dir, "absolute_errors.csv")
     np.savetxt(aligned_est_path, np.column_stack([est_ts, est_pos_aligned]), fmt="%.9f")
     np.savetxt(aligned_gt_path, np.column_stack([est_ts, gt_pos_at_est]), fmt="%.9f")
+    absolute_rows = []
+    for index in range(len(est_ts)):
+        yaw_valid = bool(np.isfinite(yaw_error_deg[index]))
+        absolute_rows.append({
+            "sample_index": index,
+            "trajectory_index": int(trajectory_indices[index]),
+            "timestamp": float(est_ts[index]),
+            "est_x_aligned": float(est_pos_aligned[index, 0]),
+            "est_y_aligned": float(est_pos_aligned[index, 1]),
+            "gt_x": float(gt_pos_at_est[index, 0]),
+            "gt_y": float(gt_pos_at_est[index, 1]),
+            "position_error_m": float(position_error[index]),
+            "est_yaw_aligned_deg": (
+                float(np.degrees(est_yaw_aligned[index])) if yaw_valid else ""
+            ),
+            "gt_yaw_deg": float(np.degrees(gt_yaw_at_est[index])) if yaw_valid else "",
+            "yaw_error_deg": float(yaw_error_deg[index]) if yaw_valid else "",
+            "adjacent_rpe_m": "" if index == 0 else float(legacy_rpe[index - 1]),
+        })
+    write_csv(absolute_errors_path, absolute_rows, [
+        "sample_index", "trajectory_index", "timestamp",
+        "est_x_aligned", "est_y_aligned", "gt_x", "gt_y",
+        "position_error_m", "est_yaw_aligned_deg", "gt_yaw_deg",
+        "yaw_error_deg", "adjacent_rpe_m",
+    ])
 
     segment_data = []
     if args.segment_size > 0:
@@ -411,9 +448,13 @@ def main():
         "schema": "trajectory_evaluation_v2",
         "estimated_trajectory": os.path.abspath(args.estimated_trajectory),
         "ground_truth": os.path.abspath(args.global_pose),
+        "loaded_estimate_samples": loaded_estimate_samples,
+        "temporal_overlap_samples": temporal_overlap_samples,
+        "outside_ground_truth_time_range": outside_ground_truth_range,
         "matched_samples": int(len(est_ts)),
         "rejected_by_time_tolerance": rejected,
         "max_time_diff_s": args.max_time_diff,
+        "nearest_ground_truth_time_diff_s_before_filter": nearest_gt_time_diff_stats,
         "alignment": {
             "type": "SE2_no_scale",
             "yaw_rad": float(alignment_yaw),
@@ -434,6 +475,7 @@ def main():
     print("\n已保存：")
     print("  {}".format(aligned_est_path))
     print("  {}".format(aligned_gt_path))
+    print("  {}".format(absolute_errors_path))
     print("  {}".format(metrics_path))
     if args.segment_size > 0:
         print("  {}".format(os.path.join(output_dir, "segment_metrics.csv")))

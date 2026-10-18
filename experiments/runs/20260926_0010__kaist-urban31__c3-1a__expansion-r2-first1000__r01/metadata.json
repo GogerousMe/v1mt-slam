@@ -1,0 +1,70 @@
+{
+  "schema": "c3_spatiotemporal_filter_run_v1",
+  "c0_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/clips/dev_first1000_slam_masks/mask_manifest.csv",
+  "raw_c3_mask_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260925_0030__kaist-urban31__c3__supplement-w050-first1000__r01/mask_manifest.csv",
+  "frame_manifest": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/stage_b_m0_gate/urban31/frame_manifest.csv",
+  "mode": "expansion",
+  "start_frame": 0,
+  "end_frame_inclusive": 999,
+  "spatial_radius": 2,
+  "min_new_component_area": 4,
+  "temporal_window": 3,
+  "temporal_min_hits": 2,
+  "temporal_radius": 2,
+  "frame_count": 1000,
+  "low_resolution_shape_y_x": [
+    80,
+    80
+  ],
+  "valid_roi_xywh": [
+    0,
+    22,
+    80,
+    35
+  ],
+  "class_encoding": {
+    "UNKNOWN": 0,
+    "STATIC": 1,
+    "DYNAMIC": 2
+  },
+  "statistics_low_resolution": {
+    "c0_dynamic_pixels": 151919,
+    "raw_c3_dynamic_pixels": 189059,
+    "raw_added_pixels": 37140,
+    "raw_added_from_static": 7275,
+    "raw_added_from_unknown": 29865,
+    "expansion_kept_pixels": 19359,
+    "large_far_candidate_pixels": 1806,
+    "persistent_kept_pixels": 0,
+    "kept_added_pixels": 19359,
+    "kept_from_static": 5554,
+    "kept_from_unknown": 13805,
+    "rejected_added_pixels": 17781,
+    "output_dynamic_pixels": 171278,
+    "full_unknown_pixels": 592168448,
+    "full_static_pixels": 80784384,
+    "full_dynamic_pixels": 43847168
+  },
+  "retention": {
+    "raw_added_pixels": 37140,
+    "kept_added_pixels": 19359,
+    "rejected_added_pixels": 17781,
+    "kept_ratio": 0.5212439418416801,
+    "kept_from_static_ratio": 0.7634364261168385,
+    "kept_from_unknown_ratio": 0.4622467771639042
+  },
+  "statistics_full_resolution": {
+    "unknown_pixels": 592168448,
+    "static_pixels": 80784384,
+    "dynamic_pixels": 43847168,
+    "dynamic_ratio": 0.06117071428571429
+  },
+  "invariants": {
+    "all_c0_dynamic_preserved": true,
+    "only_raw_c3_additions_can_be_added": true
+  },
+  "limitations": [
+    "Temporal persistence is measured in image coordinates with a dilation tolerance; no optical-flow warping is applied.",
+    "No dynamic-mask ground truth is used; retained regions remain candidate dynamics."
+  ]
+}

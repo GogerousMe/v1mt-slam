@@ -1,0 +1,50 @@
+schema: mt_artifact_v1
+run_id: legacy_urban31__c2__dvs-oms-pregate-v1__r01
+method_id: C2
+verification_status: mt_response_verified
+verified_at: 2026-09-25
+host: lxm1
+
+pipeline:
+  description: RGB -> DVS ON/OFF -> OMS pre-gate -> V1-MT
+  frame_duration_ms: 50
+  expected_frames: 9580
+
+carlsim_dat:
+  path: experiments/stage_c_mask/urban31/group_c0_oms/spk_MT1CDS.dat
+  sha256: 251971c24264558866a00576d3c19756c9c782886a6f789c41d095abb3f83924
+  version: 0.20000000298023224
+  endian: little
+  grid3d_x_y_direction: [80, 80, 8]
+  header_bytes: 20
+  simulation_duration_ms: 478949
+
+dense_txt:
+  path: experiments/stage_c_mask/urban31/group_c0_oms/spk_MT1CDS_optimized.txt
+  sha256: b64780823bf4a130ce7dbdffd895f3d012562c52997c60911e4127acf2d4f582
+  size_bytes: 983363001
+  response_rows: 9580
+  valid_rows: 9580
+  invalid_rows: 0
+  values_per_row: 51200
+  shape_y_x_direction: [80, 80, 8]
+  flat_layout: direction_y_x
+  direction_angles_image_deg: [0, -45, -90, -135, 180, 135, 90, 45]
+
+index:
+  path: experiments/stage_c_mask/urban31/group_c0_oms/mt_index/mt_index.csv
+  sha256: 4210eaa435651127fd9591c5f36e9156efa1316130dab8b211d459694ae20857
+  manifest_frames: 9580
+  frame_count_match: true
+
+verification:
+  dat_duration_matches_9580_windows: true
+  txt_frame_count_matches_manifest: true
+  index_all_rows_valid: true
+  ready_for_c3_response_fusion: true
+
+remaining_identity_work:
+  - Record the C2 mask manifest hash and mask parameters.
+  - Record the exact SLAM config and log used by the C2 trajectory.
+  - Record the C2 trajectory and evaluation JSON hashes.
+  - Confirm those downstream artifacts reference this dense TXT/index pair.

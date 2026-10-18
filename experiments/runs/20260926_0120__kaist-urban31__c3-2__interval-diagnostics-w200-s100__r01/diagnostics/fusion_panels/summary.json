@@ -1,0 +1,28 @@
+{
+  "schema": "c3_dual_branch_visualization_v1",
+  "selected_frames": [
+    2004,
+    2450,
+    2906,
+    3946,
+    4260,
+    6917,
+    7120,
+    7226,
+    7963,
+    9066
+  ],
+  "top_k": 0,
+  "explicit_frame_spec": "2004,2450,2906,3946,4260,6917,7120,7226,7963,9066",
+  "rendered_frames": 10,
+  "shared_strength_scale": "per-frame p99 over C0 and C2 positive MT responses",
+  "added_dynamic_totals_selected": {
+    "from_static": 0,
+    "from_unknown": 1076,
+    "total": 1076
+  },
+  "legend": {
+    "mask_overlay": "red fill/yellow outline = DYNAMIC",
+    "c3_additions": "orange = C0 STATIC to C3 DYNAMIC; magenta = C0 UNKNOWN to C3 DYNAMIC"
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "frontend_short_run_comparison_v1",
+  "baseline_csv": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0050__kaist-urban31__c0__frontend-first1000__r01/frontend_stats.csv",
+  "candidate_csv": "/home/superuser/WYQ/neuroSLAM/code-PJ/visual-wheel-imu-PJ/experiments/runs/20260926_0060__kaist-urban31__c3-2__frontend-first1000__r01/frontend_stats.csv",
+  "frame_alignment_verified": true,
+  "baseline": {
+    "frames": 998,
+    "mask_status_counts": {
+      "matched": 998
+    },
+    "ekf_updates": 774,
+    "ekf_update_rate": 0.7755511022044088,
+    "features_before": {
+      "count": 998,
+      "mean": 176.749498997996,
+      "rmse": 177.5804709062756,
+      "p95": 200.0,
+      "max_abs": 200.0
+    },
+    "features_after": {
+      "count": 998,
+      "mean": 167.14629258517033,
+      "rmse": 168.37674261877683,
+      "p95": 200.0,
+      "max_abs": 200.0
+    },
+    "occupied_grid_count": {
+      "count": 998,
+      "mean": 28.44188376753507,
+      "rmse": 28.505440186751738,
+      "p95": 31.0,
+      "max_abs": 32.0
+    },
+    "map_points": {
+      "count": 998,
+      "mean": 6.608216432865731,
+      "rmse": 8.471039902755042,
+      "p95": 16.0,
+      "max_abs": 39.0
+    },
+    "dynamic_new_sum": 6448,
+    "dynamic_history_sum": 3136,
+    "visual_correction_m": {
+      "count": 998,
+      "mean": 0.04441618692325602,
+      "rmse": 0.0689782545605645,
+      "p95": 0.15326279166571063,
+      "max_abs": 0.3807636313016252
+    },
+    "visual_correction_yaw_deg": {
+      "count": 998,
+      "mean": 0.0001248773077556719,
+      "rmse": 0.013923694993961027,
+      "p95": 0.02690801460316817,
+      "max_abs": 0.125620996582433
+    }
+  },
+  "candidate": {
+    "frames": 998,
+    "mask_status_counts": {
+      "matched": 998
+    },
+    "ekf_updates": 770,
+    "ekf_update_rate": 0.7715430861723447,
+    "features_before": {
+      "count": 998,
+      "mean": 176.67334669338678,
+      "rmse": 177.50546577714593,
+      "p95": 200.0,
+      "max_abs": 200.0
+    },
+    "features_after": {
+      "count": 998,
+      "mean": 166.4188376753507,
+      "rmse": 167.67467785921158,
+      "p95": 200.0,
+      "max_abs": 200.0
+    },
+    "occupied_grid_count": {
+      "count": 998,
+      "mean": 28.420841683366735,
+      "rmse": 28.484675766225845,
+      "p95": 31.0,
+      "max_abs": 32.0
+    },
+    "map_points": {
+      "count": 998,
+      "mean": 6.538076152304609,
+      "rmse": 8.318135774651136,
+      "p95": 15.0,
+      "max_abs": 34.0
+    },
+    "dynamic_new_sum": 6805,
+    "dynamic_history_sum": 3429,
+    "visual_correction_m": {
+      "count": 998,
+      "mean": 0.04644956549023537,
+      "rmse": 0.07407531917936605,
+      "p95": 0.16184186421213057,
+      "max_abs": 0.3991750222059537
+    },
+    "visual_correction_yaw_deg": {
+      "count": 998,
+      "mean": -0.00028965308168365475,
+      "rmse": 0.014234009430135823,
+      "p95": 0.032078680819693214,
+      "max_abs": 0.07276678589720481
+    }
+  },
+  "comparison": {
+    "ekf_update_rate": {
+      "baseline": 0.7755511022044088,
+      "candidate": 0.7715430861723447,
+      "change_pct": -0.5167958656330754
+    },
+    "features_after_mean": {
+      "baseline": 167.14629258517033,
+      "candidate": 166.4188376753507,
+      "change_pct": -0.4352204877346968
+    },
+    "occupied_grid_mean": {
+      "baseline": 28.44188376753507,
+      "candidate": 28.420841683366735,
+      "change_pct": -0.07398273736127951
+    },
+    "map_points_mean": {
+      "baseline": 6.608216432865731,
+      "candidate": 6.538076152304609,
+      "change_pct": -1.0614101592115233
+    },
+    "correction_m_rmse": {
+      "baseline": 0.0689782545605645,
+      "candidate": 0.07407531917936605,
+      "change_pct": 7.389378944528394
+    },
+    "correction_m_max": {
+      "baseline": 0.3807636313016252,
+      "candidate": 0.3991750222059537,
+      "change_pct": 4.835385890556267
+    },
+    "correction_yaw_rmse_deg": {
+      "baseline": 0.013923694993961027,
+      "candidate": 0.014234009430135823,
+      "change_pct": 2.2286787832496047
+    },
+    "correction_yaw_max_deg": {
+      "baseline": 0.125620996582433,
+      "candidate": 0.07276678589720481,
+      "change_pct": -42.07434435575827
+    }
+  }
+}
