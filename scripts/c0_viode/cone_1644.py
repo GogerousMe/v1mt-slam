@@ -72,6 +72,21 @@ def extract_exact_rotations(
     scratch: Path,
 ) -> list[np.ndarray]:
     """Read odometry poses for frames['pose_ns'] from parking_lot.zip and verify motion.csv."""
+    cache_dir = Path("output/v1mt_submission/.viode_1644_rot_cache")
+    cache_file = cache_dir / f"rotations_level{level}.npy"
+    if cache_file.is_file():
+        cached = np.load(cache_file)
+        if cached.shape == (len(frames), 3, 3):
+            ok = True
+            for i, (rot, m_row) in enumerate(zip(cached, motion)):
+                rel_angle = float(np.arccos(np.clip((np.trace(rot) - 1.0) * 0.5, -1.0, 1.0)))
+                if abs(rel_angle - float(m_row["rotation_angle_rad"])) > 1e-6:
+                    ok = False
+                    break
+            if ok:
+                print(f"[cache] Reusing verified rotations from {cache_file}")
+                return [cached[i] for i in range(len(frames))]
+
     target_pose_ns = {int(row["pose_ns"]) for row in frames}
     max_pose_ns = max(target_pose_ns)
     odom: dict[int, np.ndarray] = {}
@@ -83,7 +98,9 @@ def extract_exact_rotations(
         if len(matches) != 1:
             raise ValueError(f"Expected 1 bag matching {tag} in {zip_path}, got {matches}")
         conn: dict = {}
-        with open_bag(archive, matches[0], scratch) as stream:
+        level_scratch = scratch / f"level{level}"
+        level_scratch.mkdir(parents=True, exist_ok=True)
+        with open_bag(archive, matches[0], level_scratch) as stream:
             for topic, ts, val, _fmt in bag.frames(stream, conn):
                 if topic == "odometry":
                     if ts in target_pose_ns:
@@ -119,6 +136,8 @@ def extract_exact_rotations(
             )
         rotations.append(rel_rot)
         prev_pose = pose
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    np.save(cache_file, np.stack(rotations))
     return rotations
 
 
