@@ -131,8 +131,8 @@ def compute_background_motion_cone(
     # Case B: negligible translation -> pure rotation ray a.
     # Case C: general motion -> w0 = a (Z=inf), w1 = a + lambda_max * b (Z=Z_min)
     #         (if min_depth_m == 0, Z_min -> 0+ so w1 -> b).
-    pure_rot_mask = (~has_trans) | (b_norm <= 1e-9)
-    pure_trans_mask = (~has_rot) | (rot_flow_px < min_rot_flow_px)
+    pure_rot_mask = np.bool_(not has_trans) | (b_norm <= 1e-9)
+    pure_trans_mask = np.bool_(not has_rot) | (rot_flow_px < min_rot_flow_px)
 
     w0_x = np.where(pure_trans_mask, bx, ax)
     w0_y = np.where(pure_trans_mask, by, ay)
