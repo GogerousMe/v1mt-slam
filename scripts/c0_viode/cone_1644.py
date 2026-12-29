@@ -21,6 +21,7 @@ import json
 import sys
 import tempfile
 import zipfile
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -159,15 +160,18 @@ def mt_foe_score(response: np.ndarray, m_row: dict[str, str]) -> np.ndarray:
     return np.where(valid, err, -1.0)[14:65]
 
 
-def mt_cone_score(
-    response: np.ndarray,
+def mt_cone_residual_grid(
+    ux: np.ndarray,
+    uy: np.ndarray,
+    reliable: np.ndarray,
     rot: np.ndarray,
     m_row: dict[str, str],
     min_depth_m: float,
     max_cone_span_deg: float,
-) -> np.ndarray:
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return (residual_51x80_with_nan, valid_51x80) for a single motion interval."""
     if m_row.get("valid", "0") != "1":
-        return np.full((51, 80), -1.0, dtype=np.float32)
+        return np.full((51, 80), np.nan, dtype=np.float32), np.zeros((51, 80), dtype=bool)
     trans = np.array(
         [float(m_row["camera_tx_m"]), float(m_row["camera_ty_m"]), float(m_row["camera_tz_m"])],
         dtype=np.float64,
@@ -194,13 +198,40 @@ def mt_cone_score(
         min_rot_flow_px=0.05,
         roi=roi,
     )
+    valid = geom_valid & reliable
+    res = cone_direction_residual(ux, uy, mid_x, mid_y, half_ang, valid)
+    res_roi = res[14:65]
+    return res_roi, np.isfinite(res_roi)
+
+
+def mt_cone_lag_score(
+    response: np.ndarray,
+    motion_history: list[tuple[np.ndarray, dict[str, str]]],
+    min_depth_m: float,
+    max_cone_span_deg: float,
+    max_rot_rad: float | None = None,
+) -> np.ndarray:
+    """Minimum cone residual over a short temporal window matching V1-MT lag."""
+    cur_rot, cur_m = motion_history[-1]
+    if cur_m.get("valid", "0") != "1":
+        return np.full((51, 80), -1.0, dtype=np.float32)
+    if max_rot_rad is not None and float(cur_m["rotation_angle_rad"]) > max_rot_rad:
+        return np.full((51, 80), -1.0, dtype=np.float32)
+
     strength = response.sum(axis=0)
     ux = (response * COS_THETA).sum(axis=0)
     uy = (response * SIN_THETA).sum(axis=0)
     conf = np.divide(np.hypot(ux, uy), strength, out=np.zeros_like(strength), where=strength > 0)
-    valid = geom_valid & (strength >= 1.0) & (conf >= 0.6)
-    res = cone_direction_residual(ux, uy, mid_x, mid_y, half_ang, valid)
-    return np.where(np.isfinite(res), res, -1.0).astype(np.float32)[14:65]
+    reliable = (strength >= 1.0) & (conf >= 0.6)
+
+    best = np.full((51, 80), np.inf, dtype=np.float32)
+    any_valid = np.zeros((51, 80), dtype=bool)
+    for rot, m_row in motion_history:
+        res, ok = mt_cone_residual_grid(ux, uy, reliable, rot, m_row, min_depth_m, max_cone_span_deg)
+        improve = ok & (res < best)
+        best[improve] = res[improve]
+        any_valid |= ok
+    return np.where(any_valid, best, -1.0).astype(np.float32)
 
 
 def flow_foe_score(flow_pts: np.ndarray, ind: tuple[np.ndarray, np.ndarray], m_row: dict[str, str]) -> np.ndarray:
@@ -286,16 +317,28 @@ def collect_run(
     frames, motion, idx, masks, orig = tables
     rotations = extract_exact_rotations(zip_path, level, frames, motion, scratch)
 
-    method_names = ["baseline", "space3_gated"]
+    # Compare gated baseline vs rotation-cap + temporal-lag-compensated cones on space3.
+    cone_configs: list[tuple[str, float, int, float | None]] = []
     for z_min in z_mins:
-        tag = f"z{z_min:g}"
-        method_names.extend([f"cone_base_{tag}", f"cone_space3_{tag}"])
-    method_names.append("flow_gated")
+        z_tag = f"z{z_min:g}"
+        cone_configs.extend(
+            [
+                (f"cone_s3_{z_tag}_r005_l1", z_min, 1, 0.005),
+                (f"cone_s3_{z_tag}_r015_l1", z_min, 1, 0.015),
+                (f"cone_s3_{z_tag}_r015_l3", z_min, 3, 0.015),
+                (f"cone_s3_{z_tag}_r025_l3", z_min, 3, 0.025),
+                (f"cone_s3_{z_tag}_all_l3", z_min, 3, None),
+                (f"cone_s3_{z_tag}_all_l5", z_min, 5, None),
+            ]
+        )
+
+    method_names = ["baseline", "space3_gated"] + [cfg[0] for cfg in cone_configs] + ["flow_gated"]
     for z_min in z_mins:
         method_names.append(f"flow_cone_z{z_min:g}")
 
     chunks = []
     prev_gray = None
+    motion_buf: deque[tuple[np.ndarray, dict[str, str]]] = deque(maxlen=5)
     with (run_dir / "mt/kaist/response.txt").open("rb") as stream:
         for i, (f, m, x, b, d, rot) in enumerate(zip(frames, motion, idx, masks, orig, rotations)):
             if not (
@@ -303,6 +346,7 @@ def collect_run(
                 and f["camera_timestamp_ns"] == x["camera_timestamp_ns"] == b["camera_timestamp_ns"]
             ):
                 raise ValueError(f"Frame alignment mismatch at {i}")
+            motion_buf.append((rot, m))
             gray = cv2.imread(str(run_dir / f["gray"]), 0)
             if i < 10:
                 prev_gray = gray
@@ -339,18 +383,12 @@ def collect_run(
                 raise ValueError(f"Original Flow mismatch at frame {i} in {run_dir.name}")
 
             row_scores.extend([base_s, s3_s])
-            for z_min in z_mins:
-                cb = cv2.resize(
-                    mt_cone_score(resp, rot, m, z_min, max_span_deg),
-                    (752, 480),
-                    interpolation=cv2.INTER_NEAREST,
-                )[ind]
-                cs3 = cv2.resize(
-                    mt_cone_score(resp_s3, rot, m, z_min, max_span_deg),
-                    (752, 480),
-                    interpolation=cv2.INTER_NEAREST,
-                )[ind]
-                row_scores.extend([cb, cs3])
+            hist_list = list(motion_buf)
+            for _name, z_min, lag_win, max_rot in cone_configs:
+                grid_s = mt_cone_lag_score(
+                    resp_s3, hist_list[-lag_win:], z_min, max_span_deg, max_rot_rad=max_rot
+                )
+                row_scores.append(cv2.resize(grid_s, (752, 480), interpolation=cv2.INTER_NEAREST)[ind])
             row_scores.append(fl_g)
             for z_min in z_mins:
                 row_scores.append(flow_cone_score(flow_pts, ind, rot, m, z_min, max_span_deg))
@@ -380,7 +418,7 @@ def parse_args() -> argparse.Namespace:
         "--z-mins",
         type=float,
         nargs="+",
-        default=[1.5, 2.5, 4.0],
+        default=[2.5],
         help="Minimum static background depths (m) to test for the motion cone.",
     )
     parser.add_argument(
@@ -477,7 +515,7 @@ def main() -> int:
     for row in rows:
         if row["scope"] == "all" and row["budget_fp"] in (865, "original"):
             print(
-                f"{row['method']:20s} budget={str(row['budget_fp']):8s} "
+                f"{row['method']:24s} budget={str(row['budget_fp']):8s} "
                 f"P={row['precision']*100:5.2f}% R={row['recall']*100:5.2f}% "
                 f"F1={row['f1']*100:5.2f}% FPR={row['high_fpr']*100:4.2f}% "
                 f"scored_dyn={row['dynamic_scored']}"
