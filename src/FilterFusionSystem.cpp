@@ -29,6 +29,10 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     config_.dynamic_mask_min_remaining_features =
         param_.dynamic_mask.min_remaining_features;
     config_.dynamic_mask_fail_open = param_.dynamic_mask.fail_open;
+    config_.dynamic_mask_track_protect_min_age =
+        param_.dynamic_mask.track_protect_min_age;
+    config_.dynamic_mask_track_confirm_min_hits =
+        param_.dynamic_mask.track_confirm_min_hits;
     config_.dynamic_mask_reference_manifest = param_.dynamic_mask.reference_manifest;
     config_.dynamic_mask_supplement_policy = param_.dynamic_mask.supplement_policy;
     config_.enable_frontend_csv = param_.diagnostics.enable_frontend_csv;
@@ -47,6 +51,12 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     }
     if (config_.dynamic_mask_class_value < 0 || config_.dynamic_mask_class_value > 255) {
         LOG(FATAL) << "[DynamicMask] dynamic_class_value must fit uint8.";
+    }
+    if (config_.dynamic_mask_track_protect_min_age < 0) {
+        LOG(FATAL) << "[DynamicMask] track_protect_min_age must be non-negative.";
+    }
+    if (config_.dynamic_mask_track_confirm_min_hits <= 0) {
+        LOG(FATAL) << "[DynamicMask] track_confirm_min_hits must be positive.";
     }
     if (config_.dynamic_mask_supplement_policy != "all" &&
         config_.dynamic_mask_supplement_policy != "history_confirmed") {
@@ -71,6 +81,8 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
               << " feature_trace_csv="
               << (config_.enable_feature_trace_csv ? "ON" : "OFF")
               << " supplement_policy=" << config_.dynamic_mask_supplement_policy
+              << " track_protect_min_age=" << config_.dynamic_mask_track_protect_min_age
+              << " track_confirm_min_hits=" << config_.dynamic_mask_track_confirm_min_hits
               << " sliding_window=" << config_.sliding_window_size_ << std::endl;
 
     if (config_.enable_frontend_csv) {
@@ -209,6 +221,7 @@ FilterFusionSystem::~FilterFusionSystem() {
               << " dynamic_discarded_new_features=" << dynamic_discarded_new_features_
               << " dynamic_discarded_history_features=" << dynamic_discarded_history_features_
               << " dynamic_unknown_features=" << dynamic_unknown_features_
+              << " dynamic_track_protected_features=" << dynamic_track_protected_features_
               << " initialized=" << (initialized_ ? 1 : 0);
     if (initialized_) {
         std::cout << " final_z=" << state_.wheel_pose.P_G_O[2];
@@ -287,6 +300,26 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         feature_tracker_->TrackImage(img_ptr->image, &tracked_pts, &tracked_pt_ids,
                                      &lost_pt_ids, &new_pt_ids);
 
+        // Update per-track lifecycle counters and prune lost or RANSAC-dropped tracks.
+        std::unordered_set<long int> active_pt_ids(tracked_pt_ids.begin(),
+                                                   tracked_pt_ids.end());
+        for (auto it = feature_track_age_.begin(); it != feature_track_age_.end(); ) {
+            if (active_pt_ids.count(it->first) == 0) {
+                feature_dynamic_hits_.erase(it->first);
+                it = feature_track_age_.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        for (const long int pt_id : tracked_pt_ids) {
+            if (new_pt_ids.count(pt_id) > 0) {
+                feature_track_age_[pt_id] = 1;
+                feature_dynamic_hits_[pt_id] = 0;
+            } else {
+                ++feature_track_age_[pt_id];
+            }
+        }
+
         const size_t tracked_before_mask = tracked_pt_ids.size();
         size_t frame_dynamic_features = 0;
         size_t frame_dynamic_new_features = 0;
@@ -319,6 +352,7 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                 std::vector<int> filter_mask_classes(tracked_pt_ids.size(), -1);
                 std::vector<int> reference_mask_classes(tracked_pt_ids.size(), -1);
                 std::vector<unsigned char> effective_dynamic(tracked_pt_ids.size(), 0);
+                std::vector<unsigned char> track_protected(tracked_pt_ids.size(), 0);
                 static_or_unknown_pts.reserve(tracked_pts.size());
                 static_or_unknown_ids.reserve(tracked_pt_ids.size());
 
@@ -347,7 +381,8 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                         reference_mask_classes[index] = static_cast<int>(
                             reference_class_mask.at<unsigned char>(y, x));
                     }
-                    const bool is_new = new_pt_ids.count(tracked_pt_ids[index]) > 0;
+                    const long int pt_id = tracked_pt_ids[index];
+                    const bool is_new = new_pt_ids.count(pt_id) > 0;
                     const bool candidate_dynamic =
                         class_value == config_.dynamic_mask_class_value;
                     bool should_discard = candidate_dynamic;
@@ -364,6 +399,31 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                         } else {
                             // A supplement must not override C0 STATIC or an invalid class.
                             should_discard = false;
+                        }
+                    }
+                    // Track-level temporal confirmation: protect mature static tracks
+                    // from single-frame MT false alarms while retaining dynamic hits
+                    // across sparse UNKNOWN frames (STATIC decays hits by 1).
+                    if (should_discard) {
+                        const int hits = ++feature_dynamic_hits_[pt_id];
+                        const int age = feature_track_age_[pt_id];
+                        const bool mature_track =
+                            config_.dynamic_mask_track_protect_min_age > 0 &&
+                            age >= config_.dynamic_mask_track_protect_min_age;
+                        const bool require_confirm =
+                            mature_track ||
+                            (config_.dynamic_mask_track_protect_min_age == 0 &&
+                             config_.dynamic_mask_track_confirm_min_hits > 1);
+                        if (require_confirm &&
+                            hits < config_.dynamic_mask_track_confirm_min_hits) {
+                            should_discard = false;
+                            track_protected[index] = 1;
+                            ++dynamic_track_protected_features_;
+                        }
+                    } else if (class_value == 1) {
+                        auto hit_iter = feature_dynamic_hits_.find(pt_id);
+                        if (hit_iter != feature_dynamic_hits_.end() && hit_iter->second > 0) {
+                            --(hit_iter->second);
                         }
                     }
                     effective_dynamic[index] = should_discard ? 1 : 0;
@@ -421,6 +481,8 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                             } else if (is_effective_dynamic) {
                                 decision = apply_dynamic_filter
                                     ? "discard_dynamic" : "keep_fallback_dynamic";
+                            } else if (track_protected[index] != 0) {
+                                decision = "keep_track_unconfirmed";
                             } else {
                                 decision = "keep_supplement_invalid";
                             }
@@ -448,7 +510,11 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
                                        << id;
                         }
                     }
-                    for (const long int id : dynamic_discard_ids) { new_pt_ids.erase(id); }
+                    for (const long int id : dynamic_discard_ids) {
+                        new_pt_ids.erase(id);
+                        feature_track_age_.erase(id);
+                        feature_dynamic_hits_.erase(id);
+                    }
                     visual_updater_->DiscardFeaturesWithoutUpdate(dynamic_discard_ids, &state_);
                     tracked_pts.swap(static_or_unknown_pts);
                     tracked_pt_ids.swap(static_or_unknown_ids);

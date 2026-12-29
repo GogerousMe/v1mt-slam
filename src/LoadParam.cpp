@@ -138,6 +138,16 @@ void LoadParam(const std::string& param_file, Parameter* params) {
     if (!fail_open_node.empty()) {
         fail_open_node >> params->dynamic_mask.fail_open;
     }
+    const cv::FileNode track_protect_age_node =
+        cv_params["dynamic_mask.track_protect_min_age"];
+    if (!track_protect_age_node.empty()) {
+        track_protect_age_node >> params->dynamic_mask.track_protect_min_age;
+    }
+    const cv::FileNode track_confirm_hits_node =
+        cv_params["dynamic_mask.track_confirm_min_hits"];
+    if (!track_confirm_hits_node.empty()) {
+        track_confirm_hits_node >> params->dynamic_mask.track_confirm_min_hits;
+    }
 
     const cv::FileNode enable_frontend_csv_node =
         cv_params["diagnostics.enable_frontend_csv"];

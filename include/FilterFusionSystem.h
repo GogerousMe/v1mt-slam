@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <unordered_map>
 
 #include <opencv2/opencv.hpp>
 
@@ -42,6 +43,8 @@ public:
         int dynamic_mask_class_value = 2;
         int dynamic_mask_min_remaining_features = 40;
         bool dynamic_mask_fail_open = true;
+        int dynamic_mask_track_protect_min_age = 0;
+        int dynamic_mask_track_confirm_min_hits = 1;
         std::string dynamic_mask_reference_manifest;
         std::string dynamic_mask_supplement_policy = "all";
         bool enable_frontend_csv = false;
@@ -106,6 +109,9 @@ private:
     size_t dynamic_discarded_new_features_ = 0;
     size_t dynamic_discarded_history_features_ = 0;
     size_t dynamic_unknown_features_ = 0;
+    size_t dynamic_track_protected_features_ = 0;
+    std::unordered_map<long int, int> feature_track_age_;
+    std::unordered_map<long int, int> feature_dynamic_hits_;
     std::ofstream frontend_stats_file_;
     std::ofstream feature_trace_file_;
 

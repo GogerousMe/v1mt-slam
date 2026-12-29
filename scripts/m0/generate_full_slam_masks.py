@@ -11,6 +11,11 @@ import sys
 from pathlib import Path
 
 from m0_common import read_manifest, read_opencv_scalar
+from motion_cone import (
+    compute_background_motion_cone,
+    cone_direction_residual,
+    spatial_pool_mt,
+)
 
 
 DIRECTION_ANGLES_IMAGE_DEG = [0, -45, -90, -135, 180, 135, 90, 45]
@@ -46,6 +51,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--motion-frame-offset", type=int, default=0)
     parser.add_argument("--min-translation-m", type=float, default=0.01)
     parser.add_argument("--foe-radius-px", type=float, default=1.5)
+    parser.add_argument("--spatial-pool", type=int, default=1)
+    parser.add_argument(
+        "--motion-model",
+        choices=["foe_gated", "rotation_cone"],
+        default="foe_gated",
+    )
+    parser.add_argument("--cone-min-depth-m", type=float, default=2.0)
+    parser.add_argument("--cone-max-span-deg", type=float, default=120.0)
+    parser.add_argument("--cone-min-rotation-rad", type=float, default=0.001)
+    parser.add_argument("--cone-min-rot-flow-px", type=float, default=0.05)
     parser.add_argument("--progress-every", type=int, default=100)
     parser.add_argument("--resume", action="store_true")
     return parser.parse_args()
@@ -66,7 +81,7 @@ def read_keyed_csv(path: Path, key: str) -> dict[int, dict[str, str]]:
 
 
 def run_identity(args: argparse.Namespace, start: int, end: int) -> dict[str, object]:
-    return {
+    identity: dict[str, object] = {
         "schema": "m0_streaming_slam_mask_run_v1",
         "spike_txt": str(args.spike_txt.resolve()),
         "index_csv": str(args.index_csv.resolve()),
@@ -87,6 +102,18 @@ def run_identity(args: argparse.Namespace, start: int, end: int) -> dict[str, ob
         "min_translation_m": args.min_translation_m,
         "foe_radius_px": args.foe_radius_px,
     }
+    if args.spatial_pool != 1 or args.motion_model != "foe_gated":
+        identity.update(
+            {
+                "spatial_pool": args.spatial_pool,
+                "motion_model": args.motion_model,
+                "cone_min_depth_m": args.cone_min_depth_m,
+                "cone_max_span_deg": args.cone_max_span_deg,
+                "cone_min_rotation_rad": args.cone_min_rotation_rad,
+                "cone_min_rot_flow_px": args.cone_min_rot_flow_px,
+            }
+        )
+    return identity
 
 
 def validate_args(args: argparse.Namespace) -> None:
@@ -102,6 +129,12 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("yaw阈值必须非负且kappa必须为正")
     if args.min_translation_m < 0 or args.foe_radius_px < 0:
         raise ValueError("几何距离阈值不能为负数")
+    if args.spatial_pool < 1 or args.spatial_pool % 2 == 0:
+        raise ValueError("spatial-pool必须为正奇数")
+    if args.cone_min_depth_m < 0 or not (0.0 <= args.cone_max_span_deg <= 180.0):
+        raise ValueError("方向锥参数无效")
+    if args.motion_model == "rotation_cone" and args.mask_residual != "direction":
+        raise ValueError("rotation_cone模式当前仅支持direction残差")
 
 
 def main() -> int:
@@ -261,6 +294,11 @@ def main() -> int:
             if values.size != 8 * 80 * 80 or not np.all(np.isfinite(values)):
                 raise ValueError(f"frame={frame_index}的MT响应无效，数量={values.size}")
             response = values.reshape(8, 80, 80)
+            if args.spatial_pool > 1:
+                response = response.copy()
+                response[:, ~roi] = 0.0
+                response = spatial_pool_mt(response, args.spatial_pool)
+                response[:, ~roi] = 0.0
             strength = response.sum(axis=0)
             vx = (response * cosines).sum(axis=0)
             vy = (response * sines).sum(axis=0)
@@ -290,62 +328,99 @@ def main() -> int:
                     [float(motion_row["camera_tx_m"]), float(motion_row["camera_ty_m"]),
                      float(motion_row["camera_tz_m"])], dtype=np.float64
                 )
-                tx, ty, tz = translation
-                raw_x = (grid_x - cx_s) * tz - fx_s * tx
-                raw_y = (grid_y - cy_s) * tz - fy_s * ty
-                raw_norm = np.hypot(raw_x, raw_y)
-                geometric = roi & (raw_norm > 1e-9) & (
-                    float(np.linalg.norm(translation)) >= args.min_translation_m
-                )
-                if abs(tz) > 1e-9:
-                    foe_x = cx_s + fx_s * tx / tz
-                    foe_y = cy_s + fy_s * ty / tz
-                    geometric &= np.hypot(grid_x - foe_x, grid_y - foe_y) >= args.foe_radius_px
-                expected_angle = np.full((80, 80), np.nan, dtype=np.float32)
-                expected_angle[geometric] = np.arctan2(
-                    raw_y[geometric], raw_x[geometric]
-                ).astype(np.float32)
                 reliable_mt = (strength >= args.min_strength) & (
                     confidence >= args.min_confidence
                 )
-                small_rotation = math.isfinite(yaw) and abs(yaw) <= args.max_abs_yaw_rad
-                analysis_valid = geometric & reliable_mt & small_rotation
-                if not math.isfinite(yaw):
-                    status = "invalid_motion"
-                elif not small_rotation:
-                    status = "rotation_gate"
-                elif not geometric.any():
-                    status = "invalid_geometry"
-                else:
-                    status = "ok"
-
-                direction_residual[analysis_valid] = 1.0 - np.cos(
-                    observed_angle[analysis_valid] - expected_angle[analysis_valid]
-                )
-                if args.mask_residual != "direction":
-                    expected_template = np.exp(
-                        args.distribution_kappa * np.cos(
-                            direction_angles[:, None, None] - expected_angle[None, :, :]
-                        )
-                    ).astype(np.float32)
-                    expected_norm = np.linalg.norm(expected_template, axis=0)
-                    observed_norm = np.linalg.norm(response, axis=0)
-                    distribution_valid = analysis_valid & (observed_norm > 0) & (expected_norm > 0)
-                    numerator = (response * expected_template).sum(axis=0)
-                    distribution_residual[distribution_valid] = 1.0 - np.clip(
-                        numerator[distribution_valid]
-                        / (observed_norm[distribution_valid] * expected_norm[distribution_valid]),
-                        0.0, 1.0,
+                if args.motion_model == "rotation_cone":
+                    rotation = np.asarray(
+                        [
+                            [float(motion_row[f"camera_r{r}{c}"]) for c in range(3)]
+                            for r in range(3)
+                        ],
+                        dtype=np.float64,
                     )
-
-                if args.mask_residual == "direction":
+                    mid_x, mid_y, half_ang, geometric = compute_background_motion_cone(
+                        grid_x,
+                        grid_y,
+                        fx_s,
+                        fy_s,
+                        cx_s,
+                        cy_s,
+                        rotation,
+                        translation,
+                        min_depth_m=args.cone_min_depth_m,
+                        max_cone_span_deg=args.cone_max_span_deg,
+                        min_translation_m=args.min_translation_m,
+                        min_rotation_rad=args.cone_min_rotation_rad,
+                        foe_radius_px=args.foe_radius_px,
+                        min_rot_flow_px=args.cone_min_rot_flow_px,
+                        roi=roi,
+                    )
+                    analysis_valid = geometric & reliable_mt
+                    if not np.all(np.isfinite(rotation)):
+                        status = "invalid_motion"
+                    elif not geometric.any():
+                        status = "invalid_geometry"
+                    else:
+                        status = "ok"
+                    direction_residual = cone_direction_residual(
+                        vx, vy, mid_x, mid_y, half_ang, analysis_valid
+                    )
                     selected = direction_residual
-                elif args.mask_residual == "distribution":
-                    selected = distribution_residual
-                elif args.mask_residual == "mean":
-                    selected = 0.5 * (direction_residual + distribution_residual)
                 else:
-                    selected = np.maximum(direction_residual, distribution_residual)
+                    tx, ty, tz = translation
+                    raw_x = (grid_x - cx_s) * tz - fx_s * tx
+                    raw_y = (grid_y - cy_s) * tz - fy_s * ty
+                    raw_norm = np.hypot(raw_x, raw_y)
+                    geometric = roi & (raw_norm > 1e-9) & (
+                        float(np.linalg.norm(translation)) >= args.min_translation_m
+                    )
+                    if abs(tz) > 1e-9:
+                        foe_x = cx_s + fx_s * tx / tz
+                        foe_y = cy_s + fy_s * ty / tz
+                        geometric &= np.hypot(grid_x - foe_x, grid_y - foe_y) >= args.foe_radius_px
+                    expected_angle = np.full((80, 80), np.nan, dtype=np.float32)
+                    expected_angle[geometric] = np.arctan2(
+                        raw_y[geometric], raw_x[geometric]
+                    ).astype(np.float32)
+                    small_rotation = math.isfinite(yaw) and abs(yaw) <= args.max_abs_yaw_rad
+                    analysis_valid = geometric & reliable_mt & small_rotation
+                    if not math.isfinite(yaw):
+                        status = "invalid_motion"
+                    elif not small_rotation:
+                        status = "rotation_gate"
+                    elif not geometric.any():
+                        status = "invalid_geometry"
+                    else:
+                        status = "ok"
+
+                    direction_residual[analysis_valid] = 1.0 - np.cos(
+                        observed_angle[analysis_valid] - expected_angle[analysis_valid]
+                    )
+                    if args.mask_residual != "direction":
+                        expected_template = np.exp(
+                            args.distribution_kappa * np.cos(
+                                direction_angles[:, None, None] - expected_angle[None, :, :]
+                            )
+                        ).astype(np.float32)
+                        expected_norm = np.linalg.norm(expected_template, axis=0)
+                        observed_norm = np.linalg.norm(response, axis=0)
+                        distribution_valid = analysis_valid & (observed_norm > 0) & (expected_norm > 0)
+                        numerator = (response * expected_template).sum(axis=0)
+                        distribution_residual[distribution_valid] = 1.0 - np.clip(
+                            numerator[distribution_valid]
+                            / (observed_norm[distribution_valid] * expected_norm[distribution_valid]),
+                            0.0, 1.0,
+                        )
+
+                    if args.mask_residual == "direction":
+                        selected = direction_residual
+                    elif args.mask_residual == "distribution":
+                        selected = distribution_residual
+                    elif args.mask_residual == "mean":
+                        selected = 0.5 * (direction_residual + distribution_residual)
+                    else:
+                        selected = np.maximum(direction_residual, distribution_residual)
                 analysis_valid &= np.isfinite(selected)
                 class_mask[analysis_valid & (selected < args.dynamic_threshold)] = CLASS_STATIC
                 class_mask[analysis_valid & (selected >= args.dynamic_threshold)] = CLASS_DYNAMIC

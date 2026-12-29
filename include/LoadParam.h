@@ -73,6 +73,8 @@ struct DynamicMaskParam {
     int dynamic_class_value = 2;
     int min_remaining_features = 40;
     bool fail_open = true;
+    int track_protect_min_age = 0;
+    int track_confirm_min_hits = 1;
 };
 
 struct DiagnosticsParam {

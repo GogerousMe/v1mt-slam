@@ -106,6 +106,9 @@ dynamic_mask.max_time_diff_s: 0.01
 dynamic_mask.dynamic_class_value: 2
 dynamic_mask.min_remaining_features: 40
 dynamic_mask.fail_open: 1
+# Track-level temporal confirmation (0 / 1 keeps original single-frame C0 behavior).
+dynamic_mask.track_protect_min_age: 0
+dynamic_mask.track_confirm_min_hits: 1
 
 # Read-only diagnostics. Enable for B/C comparison; this does not alter filtering.
 diagnostics.enable_frontend_csv: 0
