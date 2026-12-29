@@ -52,8 +52,22 @@ experiments/**/*.dat
 experiments/**/*.dat.*
 experiments/**/spk_MT*.txt
 experiments/**/mt_response*.txt
+experiments/**/response.txt
 experiments/**/masks/
 experiments/**/*.npz
+
+# output/ 中的压缩包、构建/打包副本、图片和大型交互页面不进入Git；轻量报告、CSV、JSON、SVG、校验脚本保留
+output/**/*.zip
+output/**/*.pyz
+output/**/*.npz
+output/**/*.jpg
+output/**/*.jpeg
+output/**/*.png
+output/**/review.html
+output/**/build/
+output/**/source/
+output/**/blind/
+output/**/preview/
 
 # ============ V1-MT 数据与构建产物（源码保留） ============
 # 输入视频数据 & 脉冲响应结果（动辄几十到几百 MB）

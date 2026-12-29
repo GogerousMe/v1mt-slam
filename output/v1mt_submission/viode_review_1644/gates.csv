@@ -1,0 +1,7 @@
+bag,status,n,gt_pixels,pixel_missed,gt_corners,corner_missed,low_translation
+parking_lot/0_none.bag,invalid_geometry,57,0,0.0,0.0,0.0,57
+parking_lot/0_none.bag,ok,160,0,0.0,0.0,0.0,0
+parking_lot/0_none.bag,rotation_gate,173,0,0.0,0.0,0.0,57
+parking_lot/3_high.bag,invalid_geometry,57,160585,160585.0,221.0,221.0,57
+parking_lot/3_high.bag,ok,160,2530687,2262581.0,2519.0,2210.0,0
+parking_lot/3_high.bag,rotation_gate,173,1606932,1606932.0,1627.0,1627.0,57

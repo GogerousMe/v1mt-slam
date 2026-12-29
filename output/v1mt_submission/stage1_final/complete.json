@@ -1,0 +1,10 @@
+{
+  "runs": [
+    "/data/workspace/WYQ/visual-wheel-imu-PJ/experiments/runs/20261228_1834__synthetic-motion__c0__rgb-25cases-seed42__r02",
+    "/data/workspace/WYQ/visual-wheel-imu-PJ/experiments/runs/20261228_1834__synthetic-motion__c0__rgb-25cases-seed42__r03",
+    "/data/workspace/WYQ/visual-wheel-imu-PJ/experiments/runs/20261228_1834__synthetic-motion__c0__rgb-stop-reverse-80__r01"
+  ],
+  "new_cases": 65,
+  "new_frames": 4200,
+  "same_case_network_seed_collisions": []
+}

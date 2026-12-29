@@ -1,0 +1,29 @@
+{
+  "args": {
+    "data": "/data/workspace/WYQ/datasets/VIODE",
+    "scene": "parking_lot",
+    "levels": [
+      0,
+      3
+    ],
+    "frames": 400,
+    "inspect": false,
+    "binary": "/data/workspace/WYQ/visual-wheel-imu-PJ/.c0-sm86.Smoiegyj/LoadSimulation"
+  },
+  "python": "3.8.10 (default, Mar 18 2025, 20:04:55) \n[GCC 9.4.0]",
+  "numpy": "1.23.5",
+  "hashes": {
+    "generate_full_slam_masks.py": "c6f58b8cad3488702f87ea4496729e40ce7bca2ef693fac1a3810684ee7b59c7",
+    "palette.csv": "aa29618c60cf0bfdda8ff1bd23590c5abb50dc0dadd34e0e91c9bd6769fc045d",
+    "bag.py": "a3680f1a8148a8820edfd585fd3aa4f19d606606cad134a861663ef09e5b3766",
+    "c0_pilot.py": "862b8481f5e6526e8873b2bc3f3d02515fe823718c8bc42af8688d2e360a47db",
+    "m0_common.py": "df6ea8ec83d84eb4cbe22bb4a5e2fe2b937d7b936bc228161a0d31c6a0252dfd",
+    "archive_io.py": "48fd32a437d37622795f70419398491898d9bfffdc1d88bba91f462f3edbf768",
+    "index_mt_spikes.py": "7377560dc7dae99c7e40d3875b259003302438f14d3721116d747f5ead99b2c7",
+    "convert_mt_dat_to_txt.py": "274936fe79543edaa61dcbc5c196522c09d5d96183974382bdeed361685cc628",
+    "camera.yaml": "34c6587f527f83f771f17d89752f6585f59616043f2ab9301d4ee19e3155f8b8",
+    "__main__.py": "f5c9360b9e3ad2b80463b5982d30eb5b7be61c2616f30ee9cccdaf9ceeb4575f",
+    "score.py": "a2a98f7059336e554f9cc5b70e77a9bb86db95e9d27879ae9d38407a0079a83a",
+    "run.py": "fcb995f8a4aeff31067416fe89aef371922aa9bf36715753a30ee8558f64617d"
+  }
+}

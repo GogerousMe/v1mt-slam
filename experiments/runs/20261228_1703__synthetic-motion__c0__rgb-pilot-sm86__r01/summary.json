@@ -1,0 +1,62 @@
+{
+  "static": {
+    "frames": 60,
+    "speed": 0,
+    "input_sha256": "185a8ff2b5a12264f41873faee3745b2f96b4ee65483c1d1d977e63bd590614a",
+    "monitor_bytes": 2405772,
+    "response_sha256": "9da8d8ea499a4fbc3f4d6a8701ef669a7b016d696ff69ae7391425b314162b00",
+    "expected": null,
+    "dominant": 5,
+    "angle_deg": 114.53172082420647,
+    "steady_counts": [
+      49.0,
+      139.0,
+      174.0,
+      135.0,
+      89.0,
+      237.0,
+      193.0,
+      202.0
+    ]
+  },
+  "mt0_v1": {
+    "frames": 60,
+    "speed": 1,
+    "input_sha256": "2b25c99d57257a3beee4a4867d54cbb5954792d8ff962e0c264cab1f1489e262",
+    "monitor_bytes": 5839668,
+    "response_sha256": "a71a5293bacd5003402d10e65beb4aa75f356f646ce8abba38d8970d9c1863ea",
+    "expected": 0,
+    "dominant": 0,
+    "angle_deg": 2.000232315226092,
+    "steady_counts": [
+      116928.0,
+      77640.0,
+      13745.0,
+      93.0,
+      12.0,
+      90.0,
+      16520.0,
+      85173.0
+    ]
+  },
+  "mt2_v1": {
+    "frames": 60,
+    "speed": 1,
+    "input_sha256": "674a34cf47de4a11540a689eefecd8c9cdf47503530a122134d37558d238acf3",
+    "monitor_bytes": 5516364,
+    "response_sha256": "8160b9bd035457e15a0e19124b99d2785dc3a937612dcb061a0330d25765d2f4",
+    "expected": 2,
+    "dominant": 2,
+    "angle_deg": -92.65804955095471,
+    "steady_counts": [
+      14497.0,
+      67070.0,
+      103690.0,
+      78370.0,
+      16087.0,
+      197.0,
+      81.0,
+      210.0
+    ]
+  }
+}

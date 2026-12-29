@@ -1,0 +1,181 @@
+{
+  "parent": "20261229_1644__viode-parking-lot-0__c0__oracle-468801__r01",
+  "metrics": {
+    "all/pixel/baseline": {
+      "tp": 0,
+      "fp": 1885047,
+      "fn": 0,
+      "tn": 138889266,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.013390560819146033,
+      "coverage": 0.041533805957909384
+    },
+    "all/corner/baseline": {
+      "tp": 0,
+      "fp": 865,
+      "fn": 0,
+      "tn": 48741,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.017437406765310647,
+      "coverage": 0.0530580978107487
+    },
+    "all/pixel/time2": {
+      "tp": 0,
+      "fp": 2800256,
+      "fn": 0,
+      "tn": 137974057,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.019891810802159623,
+      "coverage": 0.0566944482265028
+    },
+    "all/corner/time2": {
+      "tp": 0,
+      "fp": 1239,
+      "fn": 0,
+      "tn": 48367,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.024976817320485425,
+      "coverage": 0.07130185864613152
+    },
+    "all/pixel/time3": {
+      "tp": 0,
+      "fp": 3507979,
+      "fn": 0,
+      "tn": 137266334,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.02491916973517747,
+      "coverage": 0.06825665702236458
+    },
+    "all/corner/time3": {
+      "tp": 0,
+      "fp": 1521,
+      "fn": 0,
+      "tn": 48085,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.030661613514494215,
+      "coverage": 0.0836793936217393
+    },
+    "all/pixel/space3": {
+      "tp": 0,
+      "fp": 6367745,
+      "fn": 0,
+      "tn": 134406568,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.04523371390915614,
+      "coverage": 0.1173873318777979
+    },
+    "all/corner/space3": {
+      "tp": 0,
+      "fp": 2626,
+      "fn": 0,
+      "tn": 46980,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.05293714470023787,
+      "coverage": 0.14066846752408982
+    },
+    "eligible/pixel/baseline": {
+      "tp": 0,
+      "fp": 1885047,
+      "fn": 0,
+      "tn": 55868511,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.032639495561468265,
+      "coverage": 0.10123866307942447
+    },
+    "eligible/corner/baseline": {
+      "tp": 0,
+      "fp": 865,
+      "fn": 0,
+      "tn": 18688,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.04423873574387562,
+      "coverage": 0.13460849997442847
+    },
+    "eligible/pixel/time2": {
+      "tp": 0,
+      "fp": 2800256,
+      "fn": 0,
+      "tn": 54953302,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.04848629412580953,
+      "coverage": 0.13819273264514717
+    },
+    "eligible/corner/time2": {
+      "tp": 0,
+      "fp": 1239,
+      "fn": 0,
+      "tn": 18314,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.06336623536030277,
+      "coverage": 0.18089295760241395
+    },
+    "eligible/pixel/time3": {
+      "tp": 0,
+      "fp": 3507979,
+      "fn": 0,
+      "tn": 54245579,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.06074048286341077,
+      "coverage": 0.166375619663121
+    },
+    "eligible/corner/time3": {
+      "tp": 0,
+      "fp": 1521,
+      "fn": 0,
+      "tn": 18032,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.07778857464327725,
+      "coverage": 0.21229478852350023
+    },
+    "eligible/pixel/space3": {
+      "tp": 0,
+      "fp": 6367745,
+      "fn": 0,
+      "tn": 51385813,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.11025718969556819,
+      "coverage": 0.2861316527026785
+    },
+    "eligible/corner/space3": {
+      "tp": 0,
+      "fp": 2626,
+      "fn": 0,
+      "tn": 16927,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0,
+      "static_fpr": 0.134301641691812,
+      "coverage": 0.3568761826829642
+    }
+  }
+}

@@ -1,0 +1,17 @@
+bag,scope,key,tp,fp,fn,tn,precision,recall,f1,fpr
+parking_lot/0_none.bag,all,mt_pixel,0,1885047,0,138889266,0.0,,0.0,1.3391
+parking_lot/0_none.bag,all,mt_corner,0,865,0,48741,0.0,,0.0,1.7437
+parking_lot/0_none.bag,all,flow_pixel,0,2941486,0,137832827,0.0,,0.0,2.0895
+parking_lot/0_none.bag,all,flow_corner,0,2642,0,46964,0.0,,0.0,5.326
+parking_lot/0_none.bag,eligible,mt_pixel,0,1885047,0,55868511,0.0,,0.0,3.2639
+parking_lot/0_none.bag,eligible,mt_corner,0,865,0,18688,0.0,,0.0,4.4239
+parking_lot/0_none.bag,eligible,flow_pixel,0,2941486,0,54812072,0.0,,0.0,5.0932
+parking_lot/0_none.bag,eligible,flow_corner,0,2642,0,16911,0.0,,0.0,13.512
+parking_lot/3_high.bag,all,mt_pixel,268106,2052439,4030098,134423676,11.5536,6.2376,8.1014,1.5039
+parking_lot/3_high.bag,all,mt_corner,309,1054,4058,46386,22.6706,7.0758,10.7853,2.2218
+parking_lot/3_high.bag,all,flow_pixel,1493667,3409938,2804537,133066177,30.4606,34.751,32.4646,2.4986
+parking_lot/3_high.bag,all,flow_corner,1660,3116,2707,44324,34.7571,38.0124,36.3119,6.5683
+parking_lot/3_high.bag,eligible,mt_pixel,268106,2052439,2262581,53170434,11.5536,10.5942,11.0531,3.7166
+parking_lot/3_high.bag,eligible,mt_corner,309,1054,2210,17190,22.6706,12.2668,15.9196,5.7772
+parking_lot/3_high.bag,eligible,flow_pixel,1493667,3409938,1037020,51812935,30.4606,59.0222,40.1832,6.1749
+parking_lot/3_high.bag,eligible,flow_corner,1660,3116,859,15128,34.7571,65.8992,45.5106,17.0796
