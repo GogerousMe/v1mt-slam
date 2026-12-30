@@ -31,6 +31,11 @@ void LoadParam(const std::string& param_file, Parameter* params) {
 
     // 3 Load imu intrinsic
     params->imu_param.noise_factor = cv_params["Imu.noise_factor"];
+    params->imu_param.yaw_ekf_q = 125.0;
+    const cv::FileNode imu_yaw_q_node = cv_params["Imu.yaw_ekf_q"];
+    if (!imu_yaw_q_node.empty()) {
+        imu_yaw_q_node >> params->imu_param.yaw_ekf_q;
+    }
 
     // 4 Load extrinsic.
     cv::Mat cv_O_R_C;

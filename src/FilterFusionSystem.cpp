@@ -24,6 +24,7 @@ FilterFusionSystem::FilterFusionSystem(const std::string& param_file) // 全局�
     config_.enable_visual_update = param_.sys_config.enable_visual_update;
     config_.enable_plane_update = param_.sys_config.enable_plane_update;
     config_.enable_gps_visual = param_.sys_config.enable_gps_visual;
+    config_.imu_yaw_ekf_q = param_.imu_param.yaw_ekf_q;
     config_.enable_dynamic_mask = param_.sys_config.enable_dynamic_mask;
     config_.dynamic_mask_class_value = param_.dynamic_mask.dynamic_class_value;
     config_.dynamic_mask_min_remaining_features =
@@ -271,8 +272,7 @@ bool FilterFusionSystem::FeedWheelData(const double timestamp, const double left
         double observe_delta_theta = delta_t * ( pre_wz + cur_wz ) * 0.52;
 
         double err = observe_delta_theta - u[1];
-        // double Q = 0.5;   // CQU
-        double Q = 125;      // KAIST    130
+        double Q = config_.imu_yaw_ekf_q;
         EKFUpdate(err, Q, &state_);
 
 

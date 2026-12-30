@@ -27,6 +27,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("manifest", type=Path, help="frame_manifest.csv")
     parser.add_argument("output", type=Path, help="odom_delta.csv")
     parser.add_argument("--config", type=Path, default=Path("config/KAIST.yaml"))
+    parser.add_argument(
+        "--dataset-format",
+        choices=["kaist", "cqu"],
+        default="kaist",
+        help="kaist reads sensor_data/encoder.csv & xsens_imu.csv (col 10); cqu reads encoder.csv & imu_data.csv (col 3)",
+    )
     parser.add_argument("--max-frame-gap-s", type=float, default=0.25)
     parser.add_argument(
         "--project-imu-scale",
@@ -44,8 +50,16 @@ def main() -> int:
     manifest_path = args.manifest.resolve()
     output_path = args.output.resolve()
     summary_path = output_path.with_suffix(".summary.json")
-    encoder_path = dataset / "sensor_data" / "encoder.csv"
-    imu_path = dataset / "sensor_data" / "xsens_imu.csv"
+    if args.dataset_format == "cqu":
+        encoder_path = dataset / "encoder.csv"
+        imu_path = dataset / "imu_data.csv"
+        imu_wz_col = 3
+        imu_min_cols = 4
+    else:
+        encoder_path = dataset / "sensor_data" / "encoder.csv"
+        imu_path = dataset / "sensor_data" / "xsens_imu.csv"
+        imu_wz_col = 10
+        imu_min_cols = 11
 
     try:
         ensure_output_files_available([output_path, summary_path], args.overwrite)
@@ -56,7 +70,9 @@ def main() -> int:
         encoder_ts, encoder_columns, encoder_skipped = read_numeric_csv(
             encoder_path, [1, 2], 3
         )
-        imu_ts, imu_columns, imu_skipped = read_numeric_csv(imu_path, [10], 11)
+        imu_ts, imu_columns, imu_skipped = read_numeric_csv(
+            imu_path, [imu_wz_col], imu_min_cols
+        )
     except (OSError, ValueError, FileExistsError) as error:
         print(f"[错误] {error}", file=sys.stderr)
         return 2
@@ -162,7 +178,8 @@ def main() -> int:
         "max_frame_gap_s": args.max_frame_gap_s,
         "wheel": {"kl": kl, "kr": kr, "base_m": wheel_base},
         "imu": {
-            "column": 10,
+            "column": imu_wz_col,
+            "dataset_format": args.dataset_format,
             "raw_integral": "trapezoidal integral of wz",
             "project_scale": args.project_imu_scale,
         },

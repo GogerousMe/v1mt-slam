@@ -44,8 +44,8 @@ struct WheelParam {
 };
 
 struct IMUParam {
-
     double noise_factor;
+    double yaw_ekf_q = 125.0;
 };
 
 

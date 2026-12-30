@@ -39,6 +39,7 @@ public:
         bool enable_visual_update = false;  // 是否启用相机特征约束和视觉EKF更新
         bool enable_plane_update = true;  // 是否启用平面更新，默认为 true
         bool enable_gps_visual = true;  // 是否可视化GPS，默认为 true
+        double imu_yaw_ekf_q = 125.0;
         bool enable_dynamic_mask = false;
         int dynamic_mask_class_value = 2;
         int dynamic_mask_min_remaining_features = 40;

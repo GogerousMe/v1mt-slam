@@ -22,8 +22,9 @@ Wheel.kr: 5.0893800988154650463094822809128e-6
 Wheel.b: 0.6
 Wheel.noise_factor: 0.4
 
-# Imu-注意，这里轮速噪声是和相机融合的噪声，轮速和imu噪声是在代码里面直接提供的，这里没有使用
+# Imu-注意，这里轮速噪声是和相机融合的噪声；Imu.yaw_ekf_q 控制轮速-IMU偏航EKF观测噪声Q
 Imu.noise_factor: 0.5
+Imu.yaw_ekf_q: 0.5
 
 # Extrinsic--R_OC
 Extrinsic.O_R_C: !!opencv-matrix
@@ -89,9 +90,30 @@ plane_updater.plane_trans_noise: 0.01
 # System config.
 sys_config.sliding_window_size: 10
 sys_config.compute_raw_odom: 1
-sys_config.enable_visual_update: 0
+sys_config.enable_visual_update: 1
 sys_config.enable_plane_update: 1
 sys_config.enable_gps_visual: 1
+
+# Offline V1-MT dynamic-mask integration. Keep disabled for group B.
+sys_config.enable_dynamic_mask: 0
+dynamic_mask.manifest: ""
+dynamic_mask.reference_manifest: ""
+dynamic_mask.supplement_policy: "all"
+dynamic_mask.max_time_diff_s: 0.01
+dynamic_mask.dynamic_class_value: 2
+dynamic_mask.min_remaining_features: 40
+dynamic_mask.fail_open: 1
+dynamic_mask.track_protect_min_age: 0
+dynamic_mask.track_confirm_min_hits: 1
+
+# Read-only diagnostics.
+diagnostics.enable_frontend_csv: 0
+diagnostics.frontend_csv: "result/frontend_stats.csv"
+diagnostics.feature_grid_cols: 8
+diagnostics.feature_grid_rows: 4
+diagnostics.enable_feature_trace_csv: 0
+diagnostics.feature_trace_csv: "result/feature_trace.csv"
+diagnostics.reference_mask_manifest: ""
 
 # datasynchronize
 data_syn.max_wheel_buffer_length: 200
