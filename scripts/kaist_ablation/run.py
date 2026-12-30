@@ -148,11 +148,15 @@ def prepare_or_reuse_mt(
     if reuse_run is not None:
         r = reuse_run.resolve()
         resp = r / "mt/kaist/response.txt"
-        idx = r / "prepared/mt_index/mt_index.csv"
+        idx_dir = r / "prepared/mt_index"
+        idx = idx_dir / "mt_index.csv"
         mf = r / "prepared/frame_manifest.csv"
         cm = r / "prepared/camera_motion.csv"
-        for p in (resp, idx, mf, cm):
+        for p in (resp, mf, cm):
             check(p.is_file(), f"Missing reusable artifact: {p}")
+        if not idx.is_file():
+            print(f"[reuse] Building missing mt_index.csv in {idx_dir}", flush=True)
+            timing["mt_index_s"] = run_cmd(PY, M0 / "index_mt_spikes.py", resp, mf, idx_dir)
         n_frames = len(read_csv(mf))
         if frames_limit > 0:
             check(n_frames == frames_limit, f"Reused MT has {n_frames} frames, requested --frames {frames_limit}")
@@ -182,7 +186,9 @@ def prepare_or_reuse_mt(
     )
     sim_log = (resp.parent / "simulation.log").read_text(errors="replace")
     m = re.search(r"Model Simulation Time\s*=\s*([\d.]+) sec", sim_log)
-    check(m is not None and abs(float(m[1]) - n_frames * 0.05) < 0.05, f"Unexpected MT duration: {m}")
+    expected_s = n_frames * 0.05
+    # CARLsim logs integer seconds (floor) for durations with fractional seconds (e.g. 10151*0.05=507.55 -> 507 sec).
+    check(m is not None and abs(float(m[1]) - expected_s) <= 1.0, f"Unexpected MT duration: {m} vs expected {expected_s:.2f}s")
     timing["mt_index_s"] = run_cmd(PY, M0 / "index_mt_spikes.py", resp, mf, idx_dir)
     return resp, idx_dir / "mt_index.csv", mf, cm, n_frames
 
@@ -376,6 +382,7 @@ def main() -> int:
             ("C0_orig", True, mask_c0 / "mask_manifest.csv", 0, 1),
             ("C0_track_a3h2", True, mask_c0 / "mask_manifest.csv", 3, 2),
             ("C0_s3_t050", True, mask_s3 / "mask_manifest.csv", 0, 1),
+            ("C0_s3_t100", True, mask_s3_strict / "mask_manifest.csv", 0, 1),
             ("C0_s3_t050_track_a3h2", True, mask_s3 / "mask_manifest.csv", 3, 2),
             ("C0_s3_t100_track_a3h2", True, mask_s3_strict / "mask_manifest.csv", 3, 2),
         ]
