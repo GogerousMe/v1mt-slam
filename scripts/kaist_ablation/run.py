@@ -288,12 +288,36 @@ def run_slam_group(
     return row, elapsed_s
 
 
+def resolve_kaist_dataset(path: Path) -> Path:
+    """Accept either sequence root (with sensor_data/) or parent folder (e.g. urban26/)."""
+    p = path.expanduser().resolve()
+    if (p / "sensor_data/data_stamp.csv").is_file():
+        return p
+    if p.is_dir():
+        children = sorted(
+            child for child in p.iterdir()
+            if child.is_dir() and (child / "sensor_data/data_stamp.csv").is_file()
+        )
+        if len(children) == 1:
+            print(f"[dataset] Resolved {p} -> {children[0]}", flush=True)
+            return children[0]
+    raise RuntimeError(f"Invalid KAIST dataset path (missing sensor_data/data_stamp.csv): {p}")
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--dataset",
         type=Path,
-        default=Path("/data/workspace/WYQ/datasets/KAIST/urban31/urban31-gangnam"),
+        default=None,
+        help="Single KAIST sequence directory (or its parent like .../urban26)",
+    )
+    parser.add_argument(
+        "--datasets",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="One or more KAIST sequence directories to run sequentially with one build",
     )
     parser.add_argument(
         "--frames",
@@ -305,7 +329,12 @@ def parse_args() -> argparse.Namespace:
         "--reuse-mt-run",
         type=Path,
         default=None,
-        help="Optional existing run dir containing mt/kaist/response.txt & prepared/*",
+        help="Optional existing run dir containing mt/kaist/response.txt & prepared/* (single-dataset only)",
+    )
+    parser.add_argument(
+        "--core-only",
+        action="store_true",
+        help="Run only the 6 core paper groups (A0, B0, Flow_FOE, C0_orig, C0_s3_t050, C0_s3_t100_track_a3h2)",
     )
     parser.add_argument("--skip-flow", action="store_true", help="Skip Farneback optical-flow baseline")
     parser.add_argument("--flow-scale", type=float, default=0.5, help="Resize factor for Farneback (default 0.5)")
@@ -314,28 +343,47 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> int:
-    args = parse_args()
-    dataset = args.dataset.resolve()
-    check((dataset / "sensor_data/data_stamp.csv").is_file(), f"Invalid KAIST dataset: {dataset}")
+def print_summary_table(seq_name: str, summary_rows: list[dict[str, object]]) -> None:
+    print(f"\n=== KAIST ABLATION SUMMARY ({seq_name}) ===", flush=True)
+    header = (
+        f"{'Group':22s} {'ATE(m)':>8s} {'Yaw(deg)':>9s} {'1sRPE':>7s} {'10sRPE':>7s} "
+        f"{'10mRPE':>7s} {'100mRPE':>8s} {'Disc':>8s} {'Prot':>7s} {'Time(s)':>8s}"
+    )
+    print(header, flush=True)
+    print("-" * len(header), flush=True)
+    for r in summary_rows:
+        def fmt(k: str, w: int, d: int = 3) -> str:
+            v = r.get(k)
+            return f"{v:{w}.{d}f}" if isinstance(v, (int, float)) else f"{'N/A':>{w}s}"
+
+        print(
+            f"{str(r['group']):22s} {fmt('ate_rmse_m',8,3)} {fmt('yaw_rmse_deg',9,3)} "
+            f"{fmt('rpe_1s_m',7,3)} {fmt('rpe_10s_m',7,3)} {fmt('rpe_10m_m',7,3)} "
+            f"{fmt('rpe_100m_m',8,3)} {int(r['discarded']):8d} {int(r['track_protected']):7d} "
+            f"{float(r['elapsed_s']):8.1f}",
+            flush=True,
+        )
+
+
+def run_single_sequence(
+    dataset: Path,
+    slam_bin: Path,
+    args: argparse.Namespace,
+    build_slam_s: float,
+) -> tuple[str, Path, list[dict[str, object]], Path]:
     seq_name = dataset.name.split("-")[0].lower()
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
-    tag = f"f{args.frames}" if args.frames > 0 else "full"
+    tag = f"f{args.frames}" if args.frames > 0 else ("core" if args.core_only else "full")
     batch_dir = ROOT / "experiments/runs" / f"{stamp}__kaist-{seq_name}__ablation-{tag}__{WORK.name}"
     batch_dir.mkdir(parents=True, exist_ok=False)
-    print("BATCH_DIR", batch_dir, flush=True)
+    print(f"\n================ [{seq_name}] BATCH_DIR {batch_dir} ================", flush=True)
 
-    timing: dict[str, float] = {}
-    t_build = time.perf_counter()
-    slam_bin = build_headless(args.jobs)
-    timing["build_slam_s"] = time.perf_counter() - t_build
-
-    resp, idx_csv, mf_csv, cm_csv, n_frames = prepare_or_reuse_mt(
+    timing: dict[str, float] = {"build_slam_s": build_slam_s}
+    resp, idx_csv, mf_csv, cm_csv, _n_frames = prepare_or_reuse_mt(
         batch_dir, dataset, args.frames, args.reuse_mt_run, args.binary.resolve(), timing
     )
     cfg = SRC / "config/KAIST.yaml"
 
-    # Generate V1-MT masks: C0 (1x1, t=0.5), C0-S3 (3x3, t=0.5), C0-S3-Strict (3x3, t=1.0)
     mask_c0 = batch_dir / "masks_c0"
     mask_s3 = batch_dir / "masks_c0_s3_t050"
     mask_s3_strict = batch_dir / "masks_c0_s3_t100"
@@ -369,7 +417,6 @@ def main() -> int:
             "--progress-every", 500,
         )
 
-    # Execute all SLAM comparison groups with identical frame limit & dataset
     frames_arg = args.frames if args.frames > 0 else 0
     groups: list[tuple[str, bool, Path | None, int, int]] = [
         ("A0_wheel_imu", False, None, 0, 1),
@@ -377,16 +424,25 @@ def main() -> int:
     ]
     if mask_flow is not None:
         groups.append(("Flow_FOE", True, mask_flow / "mask_manifest.csv", 0, 1))
-    groups.extend(
-        [
-            ("C0_orig", True, mask_c0 / "mask_manifest.csv", 0, 1),
-            ("C0_track_a3h2", True, mask_c0 / "mask_manifest.csv", 3, 2),
-            ("C0_s3_t050", True, mask_s3 / "mask_manifest.csv", 0, 1),
-            ("C0_s3_t100", True, mask_s3_strict / "mask_manifest.csv", 0, 1),
-            ("C0_s3_t050_track_a3h2", True, mask_s3 / "mask_manifest.csv", 3, 2),
-            ("C0_s3_t100_track_a3h2", True, mask_s3_strict / "mask_manifest.csv", 3, 2),
-        ]
-    )
+    if args.core_only:
+        groups.extend(
+            [
+                ("C0_orig", True, mask_c0 / "mask_manifest.csv", 0, 1),
+                ("C0_s3_t050", True, mask_s3 / "mask_manifest.csv", 0, 1),
+                ("C0_s3_t100_track_a3h2", True, mask_s3_strict / "mask_manifest.csv", 3, 2),
+            ]
+        )
+    else:
+        groups.extend(
+            [
+                ("C0_orig", True, mask_c0 / "mask_manifest.csv", 0, 1),
+                ("C0_track_a3h2", True, mask_c0 / "mask_manifest.csv", 3, 2),
+                ("C0_s3_t050", True, mask_s3 / "mask_manifest.csv", 0, 1),
+                ("C0_s3_t100", True, mask_s3_strict / "mask_manifest.csv", 0, 1),
+                ("C0_s3_t050_track_a3h2", True, mask_s3 / "mask_manifest.csv", 3, 2),
+                ("C0_s3_t100_track_a3h2", True, mask_s3_strict / "mask_manifest.csv", 3, 2),
+            ]
+        )
 
     summary_rows = []
     for name, vis_on, manifest_p, p_age, c_hits in groups:
@@ -400,6 +456,7 @@ def main() -> int:
             protect_age=p_age,
             confirm_hits=c_hits,
         )
+        row["sequence"] = seq_name
         timing[f"slam_{name}_s"] = sec
         summary_rows.append(row)
 
@@ -410,29 +467,10 @@ def main() -> int:
         writer.writerows(summary_rows)
     (batch_dir / "timing.json").write_text(json.dumps(timing, indent=2) + "\n", encoding="utf-8")
 
-    # Print readable comparison table
-    print("\n=== KAIST ABLATION SUMMARY ===", flush=True)
-    header = (
-        f"{'Group':22s} {'ATE(m)':>8s} {'Yaw(deg)':>9s} {'1sRPE':>7s} {'10sRPE':>7s} "
-        f"{'10mRPE':>7s} {'100mRPE':>8s} {'Disc':>7s} {'Prot':>6s} {'Time(s)':>7s}"
-    )
-    print(header, flush=True)
-    print("-" * len(header), flush=True)
-    for r in summary_rows:
-        def fmt(k: str, w: int, d: int = 3) -> str:
-            v = r.get(k)
-            return f"{v:{w}.{d}f}" if isinstance(v, (int, float)) else f"{'N/A':>{w}s}"
+    print_summary_table(seq_name, summary_rows)
 
-        print(
-            f"{str(r['group']):22s} {fmt('ate_rmse_m',8,3)} {fmt('yaw_rmse_deg',9,3)} "
-            f"{fmt('rpe_1s_m',7,3)} {fmt('rpe_10s_m',7,3)} {fmt('rpe_10m_m',7,3)} "
-            f"{fmt('rpe_100m_m',8,3)} {int(r['discarded']):7d} {int(r['track_protected']):6d} "
-            f"{float(r['elapsed_s']):7.1f}",
-            flush=True,
-        )
-
-    ret_zip = WORK / "return.zip"
-    with zipfile.ZipFile(ret_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+    seq_zip = WORK / f"return_{seq_name}.zip"
+    with zipfile.ZipFile(seq_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(csv_path, "comparison_summary.csv")
         zf.write(batch_dir / "timing.json", "timing.json")
         for p in (batch_dir / "slam").rglob("*"):
@@ -440,7 +478,47 @@ def main() -> int:
                 zf.write(p, p.relative_to(batch_dir).as_posix())
         for mask_meta in batch_dir.glob("masks_*/metadata.json"):
             zf.write(mask_meta, mask_meta.relative_to(batch_dir).as_posix())
-    print("DONE - RETURN", ret_zip.resolve(), flush=True)
+    print(f"SEQ DONE ({seq_name}) - RETURN", seq_zip.resolve(), flush=True)
+    return seq_name, batch_dir, summary_rows, seq_zip
+
+
+def main() -> int:
+    args = parse_args()
+    raw_datasets: list[Path] = []
+    if args.datasets:
+        raw_datasets.extend(args.datasets)
+    elif args.dataset:
+        raw_datasets.append(args.dataset)
+    else:
+        raw_datasets.append(Path("/data/workspace/WYQ/datasets/KAIST/urban31/urban31-gangnam"))
+
+    datasets = [resolve_kaist_dataset(p) for p in raw_datasets]
+    if len(datasets) > 1 and args.reuse_mt_run is not None:
+        raise ValueError("--reuse-mt-run can only be used with a single dataset")
+
+    t_build = time.perf_counter()
+    slam_bin = build_headless(args.jobs)
+    build_slam_s = time.perf_counter() - t_build
+
+    all_rows: list[dict[str, object]] = []
+    per_seq_zips: list[tuple[str, Path]] = []
+    for ds in datasets:
+        seq_name, _batch_dir, rows, seq_zip = run_single_sequence(ds, slam_bin, args, build_slam_s)
+        all_rows.extend(rows)
+        per_seq_zips.append((seq_name, seq_zip))
+
+    combined_csv = WORK / "multi_sequence_summary.csv"
+    with combined_csv.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(all_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(all_rows)
+
+    ret_zip = WORK / "return.zip"
+    with zipfile.ZipFile(ret_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.write(combined_csv, "multi_sequence_summary.csv")
+        for seq_name, sz in per_seq_zips:
+            zf.write(sz, f"{seq_name}/{sz.name}")
+    print("\nALL DONE - RETURN", ret_zip.resolve(), flush=True)
     return 0
 
 
