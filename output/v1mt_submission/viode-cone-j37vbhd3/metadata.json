@@ -1,0 +1,23 @@
+{
+  "parents": [
+    "experiments/runs/20261229_1644__viode-parking-lot-0__c0__oracle-468801__r01",
+    "experiments/runs/20261229_1644__viode-parking-lot-3__c0__oracle-468801__r01"
+  ],
+  "viode_zip": "/data/workspace/WYQ/datasets/VIODE/parking_lot.zip",
+  "z_mins": [
+    2.5
+  ],
+  "max_span_deg": 120.0,
+  "methods": [
+    "baseline",
+    "space3_gated",
+    "cone_s3_z2.5_r005_l1",
+    "cone_s3_z2.5_r015_l1",
+    "cone_s3_z2.5_r015_l3",
+    "cone_s3_z2.5_r025_l3",
+    "cone_s3_z2.5_all_l3",
+    "cone_s3_z2.5_all_l5",
+    "flow_gated",
+    "flow_cone_z2.5"
+  ]
+}
